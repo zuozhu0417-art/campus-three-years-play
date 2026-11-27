@@ -1,13 +1,13 @@
 /* Lunch is its own scene. Progress requires actual contact weeks and mutual route intent. */
 window.CampusLunch=(()=>{
  'use strict';
- const F=window.CampusCanteen,G=window.CampusGrowth;
+ const G=window.CampusGrowth;
  const N=t=>['narrator',t],U=t=>['you',t],Y=(t,m='neutral')=>['linyao',t,m];
  function phase(S){
   const n=G.ensure(S).contactWeeks.length,w=S.week;
   if(w<3||n<2)return 'distant';
   if(w<10||n<6)return 'familiar';
-  if(S.october.mode==='friends')return 'friends';
+  if(window.CampusFirstYearLife.female(S)||S.october.mode==='friends')return 'friends';
   if(S.october.mode!=='closer')return 'uncertain';
   if(w<14||n<10)return 'shy';
   if(w<18||n<14)return 'testing';
@@ -54,6 +54,5 @@ window.CampusLunch=(()=>{
   const quiet=p==='distant'?[Y('嗯，你先吃。'),N('你们各自吃完，没有勉强延长这次交谈。')]:[Y('好，先吃饭。'),N('你们没有填满每一次安静，吃完再各自收好餐盘。')];
   return {id:'girl-canteen',title:'食堂 · '+v[0],scene:'canteen',cost:8,category:'friend',effects:p==='distant'?{friend:1}:['shy','testing','tender'].includes(p)?{warm:2}:{friend:2},lines:v[1],choices:[{key:'meal',text:v[2],flags:{},effects:{},after:v[3]},{key:'quiet',text:'先安静吃饭，不勉强找话题',flags:{},effects:{},after:quiet}]};
  }
- const previous=F.scene;F.scene=(S,id)=>id==='girl-canteen'?scene(S):previous(S,id);
  return {phase,scene};
 })();

@@ -27,7 +27,16 @@ window.CampusBalance=(()=>{
     const names={'mon-wed':'周一到周三','wed-fri':'周三到周五','fri-sat':'周五到周六','sat-sun':'周六到周日','sun-mon':'周日到下周一'};
     S.rhythm.last={label:names[span]+' · '+nights+' 晚正常睡眠',amount:S.energy-before};return S.energy-before;
   }
-  function afterWeekday(S,index){const n=window.CampusGrowth?window.CampusGrowth.total(S):3;let gain=0;if(index===Math.floor((n-1)/2))gain+=sleep(S,'mon-wed',2);if(index===n-1)gain+=sleep(S,'wed-fri',2);return gain;}
+  const weekdayCalendar={3:[0,2,4],4:[0,2,2,4],5:[0,0,2,2,4],6:[0,0,2,2,4,4]};
+  const weekdayOffsets=total=>Object.hasOwn(weekdayCalendar,total)?weekdayCalendar[total]:weekdayCalendar[3];
+  function afterWeekday(S,index){
+    const offsets=weekdayOffsets(window.CampusGrowth?window.CampusGrowth.total(S):3);
+    const next=offsets[index+1]??4;
+    let gained=0;
+    if(next>=2)gained+=sleep(S,'mon-wed',2);
+    if(next>=4)gained+=sleep(S,'wed-fri',2);
+    return gained;
+  }
   function leaveWeekdays(S){let gained=0;for(let i=(window.CampusGrowth?window.CampusGrowth.total(S):3)-S.remaining;i<(window.CampusGrowth?window.CampusGrowth.total(S):3);i++)gained+=afterWeekday(S,i);return gained;}
   function migrate(S,version){
     S.rhythm=normalize(S.rhythm);
@@ -35,5 +44,5 @@ window.CampusBalance=(()=>{
   }
   function study(mode='steady',correct=true){const m=modes[mode]||modes.steady;return {...m,points:correct?m.gain:m.review};}
   const rank=(study,energy)=>Math.max(1,Math.min(44,Math.round(32*Math.exp(-study/20)+(energy<35?4:energy<50?2:0))));
-  return {NIGHT,modes,challenge,fresh,normalize,sleep,afterWeekday,leaveWeekdays,migrate,study,rank};
+  return {NIGHT,modes,challenge,fresh,normalize,sleep,weekdayOffsets,afterWeekday,leaveWeekdays,migrate,study,rank};
 })();

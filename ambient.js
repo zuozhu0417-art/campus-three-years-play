@@ -18,8 +18,10 @@ window.CampusAmbient = (() => {
     const target=novel||world;
     const film=lesson?'lesson':place;
     // The second-year classroom has a different layout; retain its own illustration.
-    const supported=films[film]&&!(context.week>=21&&place==='classroom');
+    const atTitle=document.getElementById('game').classList.contains('at-title');
+    const supported=(!atTitle||novel||lesson)&&films[film]&&!(context.week>=21&&place==='classroom');
     const covered=overlay.children.length&&!novel&&!lesson;
+    window.CampusLocalMotion?.show(context, overlay.children.length>0);
     if(document.hidden||!enabled()||!supported||covered){hide();return;}
     if(host!==target){hide();target.prepend(video);host=target;}
     if(key!==film){hide();key=film;video.dataset.scene=film;video.src=`assets/ambient/${films[film]}.mp4`;video.load();}
@@ -33,7 +35,10 @@ window.CampusAmbient = (() => {
   document.addEventListener('campus-motion-change',schedule);
   // A user gesture can resume a browser-blocked muted autoplay attempt.
   document.addEventListener('pointerdown',schedule,{passive:true});
-  new MutationObserver(schedule).observe(overlay,{childList:true,subtree:true});
+  // Only the top-level screen changes the video host. Dialogue scene changes call refresh().
+  new MutationObserver(schedule).observe(overlay,{childList:true});
   window.addEventListener('pagehide',hide);
+  window.addEventListener('pageshow',schedule);
+  schedule();
   return {setContext(value){context={...context,...value};schedule();},refresh:schedule};
 })();

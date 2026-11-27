@@ -21,7 +21,7 @@ window.CampusWeekend=(()=>{
   const active=S=>S.weekend.current.week===S.week&&S.weekend.current.started&&!S.weekend.current.finished;
   const choice=(key,text,after,effects={},entry='',note='')=>({key,text,after,effects,entry,note});
   function catalog(S){
-    const n=S.week,closer=S.october.mode==='closer',known=S.october.mode!=='undecided',count=S.weekend.counts;
+    const n=S.week,closer=window.CampusYearOne.sweet(S),known=S.october.mode!=='undecided',count=S.weekend.counts;
     const events=[
       {id:'basketball',title:'陪赵程打半场球',tag:'同学',day:0,cost:1,energy:-16,scene:'track',mini:'basketball',effects:{friend:1,fitness:1},desc:'三次投篮，输赢都有人接球。',
        lines:[['zhaocheng',count.basketball?'上回那个篮板的位置，今天还站不站？':'三缺一，你来不来？不会投没事，先给我传球。'],['you','说好，就半场。打完还得去做别的。'],['narrator',n===2&&S.promiseKept?'赵程把晒干的班旗挂到栏杆上，拿它临时挡住了旁边的积水。':'球砸在水泥地上，弹回来时，赵程已经退到了篮下。']],
@@ -91,7 +91,8 @@ window.CampusWeekend=(()=>{
     if(!active(S))return '还没到周末';if(c.pending)return '先把刚才的事说完';
     if(c.days.flat().includes(e.id))return '这周已经做过了';
     if(e.day!==null&&e.day!==c.day)return e.day===0?'只在周六，今天赶不上了':'周日才有这个安排';
-    if(e.gate)return e.gate;if(e.cost>c.remaining)return '今天剩下的时间不够';
+    const storyGate=window.CampusYearOne?.available(S,e)??e.gate;
+    if(storyGate)return storyGate;if(e.cost>c.remaining)return '今天剩下的时间不够';
     if(e.id==='lamp'&&S.weekend.counts.lamp)return '台灯已经修好，不需要重复修理';
     if(S.energy+e.energy<0)return '精力不够，先休息或吃饭';
     if(S.weekend.wallet+e.money<0)return `零用钱不够，需要 ${-e.money} 元`;
@@ -105,6 +106,7 @@ window.CampusWeekend=(()=>{
     if(e.mini&&(!mini||!Number.isInteger(mini.hits)||mini.hits<0||mini.hits>3))return {ok:false,reason:'先完成球局，再收好这一段。'};
     const w=S.weekend,c=w.current,oldUnlocks=[...w.unlocks],beforeEnergy=S.energy;
     const previousMemory=S.memories.at(-1)?.text||'我还在记班里每一个人的名字。';
+    if(S.week>=7&&e.tag==='本周故事'&&!window.CampusYearOne.apply(S,e,option))return {ok:false,reason:'这段经历已经记进手记。'};
     c.remaining-=e.cost;c.days[c.day].push(id);
     for(const [k,v] of Object.entries({...e.effects,energy:e.energy}))if(Number.isFinite(S[k]))S[k]+=v;
     for(const [k,v] of Object.entries(option.effects))if(Number.isFinite(S[k]))S[k]+=v;
@@ -117,14 +119,13 @@ window.CampusWeekend=(()=>{
     if(id==='letter')w.letters.push({week:S.week,text:key==='remember'?`第 ${S.week} 周。${previousMemory}\n我把它写在这里，怕过很久以后，只记得那时候忙。`: `第 ${S.week} 周。最近有点累，我没有把每一段空闲都拿来证明自己能撑住。\n写到这里，先放下笔，明天再接着过。`});
     if(id==='photo'&&w.counts.photo>=2&&!w.unlocks.includes('photoMargin'))w.unlocks.push('photoMargin');
     const newUnlocks=w.unlocks.filter(x=>!oldUnlocks.includes(x));
-    if(S.week>=7&&e.tag==='本周故事')window.CampusYearOne.apply(S,e,option);
     const entry=option.entry;S.memories.push({week:S.week,tag:c.day?'周日':'周六',text:entry});
     const rows=Array.isArray(option.after[0])?option.after:[option.after],lines=rows.map(([who,text],i)=>line(`we.${S.week}.${id}.after.${i}`,who,text));
     if(mini)lines.push(line(`we.${S.week}.${id}.score`,'zhaocheng',mini.hits>=2?'可以啊！最后那个我都没准备好给你捡。':'没事，今天投丢的球，下回我还给你捡。'));
     const hints={courtSignal:'赵程抬了抬手：以后我做这个手势，你就知道该传了。球局里多了“接球暗号”。',littleBird:'你把纸角夹到本子前面。周末的“口袋里的东西”里，现在可以随时翻开它。',firstPay:'第一笔零用钱收好了。“零钱小账”里会一直记着它的来处。',futureLetter:'信已封好，放进“口袋里的东西”。下次再看，今天的字还会在。',photoMargin:'两次拿着相机走过同一条街。赵程把一张有留白的照片放进了你的口袋。'};
     for(const unlock of newUnlocks)lines.push(line(`we.unlock.${unlock}`,'narrator',hints[unlock]));
     const energyChange=S.energy-beforeEnergy;
-    c.pending={title:e.title,scene:e.scene,lines,cg:option.cg||null,detail:`${c.day?'周日':'周六'} · 使用 ${e.cost} 段 · 精力 ${energyChange>=0?'+':''}${energyChange}${e.money?' · 零用钱 '+(e.money>0?'+':'')+e.money+' 元':''}`,newUnlocks};
+    c.pending={title:e.title,scene:e.scene,cinematic:e.cinematic===true,lines,cg:option.cg||null,detail:`${c.day?'周日':'周六'} · 使用 ${e.cost} 段 · 精力 ${energyChange>=0?'+':''}${energyChange}${e.money?' · 零用钱 '+(e.money>0?'+':'')+e.money+' 元':''}`,newUnlocks};
     return {ok:true,pending:c.pending};
   }
   function finishDay(S){

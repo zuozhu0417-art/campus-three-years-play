@@ -3,7 +3,6 @@ window.CampusOpening=(()=>{
   'use strict';
   const KEY='campus-opening-film-v10-seen',game=document.getElementById('game');
   const reduced=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const hasSeen=()=>{try{return localStorage.getItem(KEY)==='yes';}catch{return false;}};
   const remember=()=>{try{localStorage.setItem(KEY,'yes');}catch{}};
   let active=null;
   function show({autoplay=false}={}){
@@ -21,6 +20,7 @@ window.CampusOpening=(()=>{
     function release(){
       if(session.closed)return;session.closed=true;cancelAnimationFrame(session.frame);cancelAnimationFrame(session.fadeFrame);
       video.pause();video.removeAttribute('src');video.querySelector('source')?.remove();video.load();el.remove();game.inert=oldInert;active=null;
+      document.dispatchEvent(new Event('campus-audio-source-change'));
       document.removeEventListener('keydown',key,true);document.removeEventListener('visibilitychange',visibility);game.classList.remove('opening-revealing');
       const target=previous?.isConnected&&previous!==document.body?previous:document.querySelector('#continue-game:not([hidden]):not(:disabled)')||document.getElementById('new-game');target?.focus({preventScroll:true});
     }
@@ -80,6 +80,5 @@ window.CampusOpening=(()=>{
   }
   document.getElementById('opening-replay').onclick=()=>show({autoplay:true});
   for(const id of ['new-game','continue-game'])document.getElementById(id).addEventListener('click',()=>{game.classList.add('story-arriving');setTimeout(()=>game.classList.remove('story-arriving'),1000);},{capture:true});
-  if(!hasSeen()&&!reduced())show();else document.documentElement.classList.remove('opening-pending');
   return {show,get active(){return !!active;},get mode(){return active?.mode||null;},get closing(){return !!active?.closing;}};
 })();

@@ -14,7 +14,7 @@ window.CampusCanteen = (() => {
   }
   const classroomId=id=>id.replace('-canteen','');
   const isCanteen=id=>['girl-canteen','friend-canteen','pursuer-canteen'].includes(id);
-  function visitorAvailable(S){return S.week>=9&&['welcome','friends'].includes(S.year.pursuit);}
+  function visitorAvailable(S){return S.week>=9 && !window.CampusFirstYearLife.female(S) && ['welcome','friends'].includes(S.year.pursuit);}
   function girl(S){
     const w=S.week,cl=S.october.mode==='closer',f=S.year.flags,earlier=S.done.includes('girl');
     const rows={
@@ -83,6 +83,9 @@ window.CampusCanteen = (() => {
     return {id:'pursuer-canteen',title:'食堂 · 不用开场白',cost:8,category:'friend',effects:{friend:2},scene:'canteen',lines:variants[index],choices:[first,opt('stop','说明以后只在集体活动见面',[P('明白。我以后不再单独邀请，今天这句话我会记住。','pause')],{pursuit:'stop'})]};
   }
   function scene(S,id){
+    if(id==='girl-canteen'&&window.CampusLunch)return window.CampusLunch.scene(S);
+    const secondYear=window.CampusYearTwo?.canteen(S,id);
+    if(secondYear)return secondYear;
     if(id==='girl-canteen')return girl(S);
     if(id==='friend-canteen')return friend(S);
     if(id==='pursuer-canteen')return pursuer(S);

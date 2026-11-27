@@ -39,12 +39,13 @@ window.CampusYearOne = (() => {
       y.loanPaid=Math.min(y.loan,y.loanPaid);
       y.pursuit=['unmet','welcome','friends','stop'].includes(v.pursuit)?v.pursuit:'unmet';
       for(const k of ['baseline','termStart'])y[k]=Number.isFinite(v[k])?v[k]:null;
-      y.settled=Array.isArray(v.settled)?[...new Set(v.settled.filter(x=>Number.isInteger(x)&&x>=7&&x<=20))]:[];
+      y.settled=Array.isArray(v.settled)?[...new Set(v.settled.filter(x=>Number.isInteger(x)&&x>=7&&x<=23))]:[];
     }
     if(S.week>=7&&y.baseline===null)y.baseline=S.study;
     return y;
   }
-  const sweet=S=>S.october.mode==='closer';
+  const Life=window.CampusFirstYearLife;
+  const sweet=S=>!Life.female(S)&&S.october.mode==='closer';
   const visitor=S=>S.profile.gender==='female'?{who:'chenyu',name:'陈聿',pronoun:'他'}:{who:'qiaosui',name:'乔穗',pronoun:'她'};
   const lines=(s,rows)=>rows.map(([who,text,mood],i)=>({mood,id:`y1.${s.id}.${Array.from(s.title||'').reduce((a,c)=>(a*31+c.charCodeAt(0))>>>0,0).toString(36)}.${i}`,who,text}));
   function extend(C){
@@ -72,11 +73,12 @@ window.CampusYearOne = (() => {
     for(const [title,question,steps,wrong,solution] of exercises)C.exercises.push({title,question,steps,wrong,solution,hint:'圈出推导中最先出错的一行。学习内容会随学期往前走。'});
   }
   function weekday(S,id){
+    if(S.week>=21)return window.CampusYearTwo?.weekday(S,id)??null;
     const f=S.year.flags,cl=sweet(S),w=S.week;
     if(id==='friend'){
       const d={
-        7:scene(id,'运动会 · 相机不是一张邀请函',[Z(S.october.sportsPhoto?'给你留了相机。说好的这一段，从热身拍到终点，行吗？':'摄影阿哲顶上了。你想来拍一段，也得留完整一段，别光过来按一下。'),A('卡扣我扣好了。别把腕带只挂在一根手指上。'),U('这一段要拍什么？'),Z('人也拍，摔掉的号码布也拍。就是别在别人摔倒的时候凑过去。')],[opt('camera','留完整一段，拍到散场',[N('你给赵程留了终点旁的位置，自己沿着护栏慢慢往前走。'),Z('跑得快的那几个我也拍到了。你镜头里那些等人的，我想一起留。')],{cameraKept:true},{cg:'sports'}),opt('decline','说明这次不能留下，不拿相机',[U('这段给不了。我现在说，别等你开始了才发现少人。'),Z('行。我叫阿哲继续。你自己的安排也别赶。')],{cameraDeclined:true})]),
-        8:scene(id,'选片 · 不好看的那一张',[Z(f.cameraKept?'这几张是你拍的。终点那张有点糊，我还没舍得删。':f.cameraDeclined?'你提前说了不能来，我们重新分了工。今天选片，愿意帮忙就留下。':f.cameraMissed?'那天没等到你，后来是阿哲接着拍的。今天选片，你愿意帮忙就留下。':'这是我和阿哲拍的。你没在镜头后，也可以说说哪张适合放进班册。'),N('有张照片里，跑完的人扶着栏杆，旁边只拍到一只递水的手。'),U('这张没有正脸。'),Z('但我记得是谁。')],[opt('consent','先问照片里的人愿不愿意公开',[Z('对。自己留着和贴出去，是两回事。'),N('你们把要询问的名字列在背面，没有直接交给宣传栏。')],{photoConsent:true}),opt('private','只帮他整理私人相册',[Z('那我建个不公开的文件夹。你挑，别把模糊的全删了。')],{privateAlbum:true})]),
+        7:scene(id,'运动会 · 看台上别闭眼',[Z(S.october.sportsPhoto?'给你留了相机。说好的这一段，从热身拍到终点，行吗？':'摄影阿哲顶上了。你想来拍一段，也得留完整一段，别光过来按一下。'),A('卡扣我扣好了。别把腕带只挂在一根手指上。'),U('这一段要拍什么？'),Z('先拍合照，跑完再去终点。阿哲，你别在第二排比耶，又挡人眼睛。')],[opt('camera','接过相机，和他们拍到散场',[N('你给赵程留了终点旁的位置，自己沿着护栏慢慢往前走。'),Z('拍到了没？阿哲冲线前就在找水。我举着相机，他愣把我当卖水的。')],{cameraKept:true,classPhoto:true},{cg:'sports'}),opt('decline','把相机递回去，说今天不能留下',[U('这段给不了。我现在说，别等你开始了才发现少人。'),Z('行。我叫阿哲继续。你自己的安排也别赶。')],{cameraDeclined:true})]),
+        8:scene(id,'选片 · 不好看的那一张',[Z(f.cameraKept?'这几张是你拍的。终点那张有点糊，我还没舍得删。':f.cameraDeclined?'你提前说了不能来，我们重新分了工。今天选片，愿意帮忙就留下。':f.cameraMissed?'那天没等到你，后来是阿哲接着拍的。今天选片，你愿意帮忙就留下。':'这是我和阿哲拍的。你没在镜头后，也可以说说哪张适合放进班册。'),N('有张照片里，跑完的人扶着栏杆，旁边伸过来两只手。一只递水，一只递了个瓶盖。'),U('这张没有正脸。'),Z('但我记得是谁。')],[opt('consent','先问照片里的人愿不愿意公开',[Z('对。自己留着和贴出去，是两回事。'),N('你们把要询问的名字列在背面，没有直接交给宣传栏。')],{photoConsent:true}),opt('private','只帮他整理私人相册',[Z('那我建个不公开的文件夹。你挑，别把模糊的全删了。')],{privateAlbum:true})]),
         9:scene(id,'值日 · 桌腿总差一点',[Z('左边高一点。不是你那边，是我这边……算了，先放下。'),N('桌子落地时，粉笔盒正好震开。阿哲伸脚挡住滚过去的橡皮。'),A('这桌子是不是每天长一点？'),U('也可能是你每天站歪一点。'),Z('笑完过来帮忙，我还抬着呢。')],[opt('finish','一起把最后两排摆齐',[N('你们挪好桌子，才发现给垃圾桶忘了留位置。三个人又蹲下来笑了一会儿。')],{desks:true}),opt('notes','收好工具，留下一张摆放示意图',[A('下周照着这个摆。谁要再说桌子长了，就让他看图。')],{deskMap:true})]),
         10:scene(id,'期末前 · 分科意向',[Z('我想选的方向和家里说的不一样。你那张填了吗？'),U('老师说现在只是收意向。'),Z('我知道。可空着又像自己什么都没想。')],[opt('interest','陪他把想学的课程列具体',[U('先写你愿意学什么，再看每门课要做什么。'),Z('那我把剪片子这件事也写下来。不是只写“我喜欢”。')],{subject:'interest'}),opt('trial','约好先找老师了解课程，再填表',[Z('行。问完还不确定，也能先写暂定。')],{subject:'trial'})]),
         11:loanScene(S),
@@ -88,10 +90,18 @@ window.CampusYearOne = (() => {
         17:scene(id,'收音 · 全是风',[Z('戴上听一下。我明明站在墙后面。'),N('耳机里先是一阵风，接着是赵程很认真地说：“这次肯定没风。”'),A('这一句比你要录的好听。'),U('能不能单独留着？')],[opt('keep','经他同意留一份花絮',[Z('行，但别偷偷放正片。我要自己决定哪天丢这个脸。')],{wind:true}),opt('redo','陪他写下次补录的检查表',[U('挡风、试听、再录。别录完才第一次听。'),Z('写粗一点，贴我机子上。')],{soundChecklist:true})]),
         18:scene(id,'给父亲的问题 · 同学的经验',[Z('我爸以前也外出过。别只问“好不好”，他可能每次都说好。'),A('问附近哪家饭好吃。他会说多一点。'),U('那我得先记住地名。')],[opt('questions','把想问的日常记下来',[N('你写下宿舍、公交和晚饭。还留一格，准备让父亲自己补。')],{fatherQuestions:true}),opt('listen','听赵程讲自己的经历，不套成答案',[Z('我家那会儿也不全是难受。我后来去过一次，才知道他那间屋多小。')],{fatherStory:true})]),
         19:scene(id,'报名 · 先知道自己负责什么',[L('teacher','小组展示不是抢一个讲台。资料、讲解和核查，谁做哪项先写清。'),Z(f.trialTalk?'你上次试讲过。这回还想上台，还是换个位置？':'你想讲还是想做资料？没试过也能先报名。'),U('准备时间呢？'),L('teacher','周六要留一整天。周日给大家自己安排。')],[opt('apply','报名，周末再实际完成准备',[L('teacher','先登记。没有准备也会留下记录，不是按下报名就有结果。')],{applied:true}),opt('observe','先旁听，承担一小份资料核查',[L('teacher','可以。弄清自己做了什么，比全写参与更有用。')],{observer:true})]),
-        20:scene(id,'空教室 · 最后两排桌子',[Z(f.desks?'上回你抬的那边高，这次换我。':'这次要抬到门外，先把过道腾开。'),A('桌肚里还有谁的卷子？最后问一遍。'),N('你们把落下的卷子按名字叠好，没人翻看分数。'),U('新的班里还借不借相机？'),Z('借。先问我那天用不用。')],[opt('move','留到最后，把桌子搬完',[N('最后一张桌子落下，你们才想起忘了拍合照。赵程说，空教室也拍一张吧。')],{movedDesks:true},{cg:'summer'}),opt('sort','整理遗失物，按名字交回去',[A('这一摞我送隔壁。你先把自己的书也找齐。')],{lostFound:true})])
+        20:scene(id,'空教室 · 最后两排桌子',[Z(f.desks?'上回你抬的那边高，这次换我。':'这次要抬到门外，先把过道腾开。'),A('桌肚里还有谁的卷子？最后问一遍。'),N('你们把落下的卷子按名字叠好，没人翻看分数。'),U('新的班里还借不借相机？'),Z('借。先问我那天用不用。')],[opt('move','留到最后，把桌子搬完',[N('最后一张桌子落下，赵程举起相机。'),Z(f.classPhoto?'上次合照后排人没站稳。这回一张桌子也没有，总能拍清楚了。':'拍一张空的吧。灯先别关。')],{movedDesks:true},{cg:'summer'}),opt('sort','整理遗失物，按名字交回去',[A('这一摞我送隔壁。你先把自己的书也找齐。'),...(f.sharedEraser?[N('窗边第二排的抽屉里剩了一小截橡皮。你把它装进纸袋，外面写了座位。')]:[])],{lostFound:true,...(f.sharedEraser?{savedEraser:true}:{})})])
       };return d[w];
     }
     if(id==='girl'){
+      if(w===15&&Life.female(S))return scene(id,'午后的教室 · 两张纸样',[
+        N('林遥把两张灰白的纸摊在课桌上。你伸手压住其中被风掀起来的一角。'),
+        Y('班里的展示板还缺衬纸。这张撑得住颜料，可学校门口只剩一小叠。'),
+        Y('周日我去远郊那家店试纸。你刚才看得仔细，要不要来帮我比一比？来回得留一整天。')
+      ],[
+        opt('paper-samples','一起试纸样，问清周日怎么走',[N('你用水笔在纸角各划了一道。薄的那张背面立刻透了颜色。'),Y('就按这个办法挑。你还没决定也没事，试讲和纸店挑一个就行。')],{paperDiscussed:true,paperClassmateInvite:true}),
+        opt('leave','帮她压好纸样，说明周日可能没空',[Y('好，我也会问画室同学。你忙你的。')],{},{effects:{friend:1}})
+      ],{effects:{friend:2},scene:'classroom'});
       const common={
         7:['看台边 · 把帽檐压好',[Y('我画的海报被风掀掉一角。刚贴回去，现在手上全是胶。'),U('那你别碰头发。'),Y('已经碰了。你看看，沾上没？'),N('她背过身，低下头让你看。发带上粘着一点白纸。')],opt('paper','提醒她，把纸屑递到她手里',[Y('就这么一点？我还以为整张海报都粘上了。'),N(cl?'她拿着纸屑不扔，折成一只很小的纸帽，放到你掌心。':'你们把胶带收好，一起回看台交还工具。')],{paperHat:true})],
         8:['画没画好，先不撕',[N('林遥把一张画对折，却没有马上撕开。'),Y('老师说构图太满。我改了三遍，现在自己都看不出哪里满。'),U('可以给我看看吗？'),Y('可以。你别只说好看。')],opt('specific','说自己看不清的地方，陪她重新留白',[U('我先看到了杯子，窗外那个人反而看不见。'),Y('对，我其实想画外面的人。那这个杯子就不该占这么大。'),N('她把纸展开了。折痕还在，她没有要你假装它不存在。')],{keptDrawing:true})],
@@ -113,7 +123,7 @@ window.CampusYearOne = (() => {
       if(w===8)second=opt('pause','问她要不要先放下，陪她收好画具',[Y('好。我现在再画也只会擦。等明天早上再看。')],{drawingPause:true});
       if(w===14)second=opt('space','今天先回去，暂时不再约纸店',[U('我现在想先走。以后有事先发消息，别让我猜。'),Y('好。对不起，我记住了。')],{waited:true,reschedule:false});
       const e=scene(id,title,ls,[first,second],{effects:cl?{warm:3}:{friend:2}});
-      if(S.october.mode==='undecided')e.choices=[opt('closer','想和她再熟一点，留下来认真聊',[Y('好。那先从今天说起，不用一下把以后都约好。'),...first.after],first.flags,{...first, key:'closer',text:'想和她再熟一点，留下来认真聊',route:'closer',effects:{warm:3}}),opt('friends','作为朋友留下，听她讲完',[Y('好，坐。你也说说你今天的事。')],first.flags,{route:'friends',effects:{friend:3}}),second];
+      if(!Life.female(S)&&S.october.mode==='undecided')e.choices=[opt('closer','想和她再熟一点，留下来认真聊',[Y('好。那先从今天说起，不用一下把以后都约好。'),...first.after],first.flags,{...first, key:'closer',text:'想和她再熟一点，留下来认真聊',route:'closer',effects:{warm:3}}),opt('friends','作为朋友留下，听她讲完',[Y('好，坐。你也说说你今天的事。')],first.flags,{route:'friends',effects:{friend:3}}),second];
       return e;
     }
     if(id==='mom'){
@@ -158,12 +168,20 @@ window.CampusYearOne = (() => {
     return scene('pursuer',status==='friends'?'走廊 · 正常的一声招呼':'广播站 · 热闹也先问一声',visits[S.week]||visits[10],[opt('same',status==='friends'?'作为同学聊完，各自去忙':'保持之前说清的边界，认真回应近况',[P('好，收到。我不会把这个当作别的答应。')],{['visitorWeek'+S.week]:true}),opt('stop',status==='friends'?'以后只在集体活动打招呼':'说明现在不想继续被追求',[P('我知道了。以后不再单独邀请，你不需要哄我。')],{}, {pursuit:'stop'})],{effects:{friend:2}});
   }
   function bonus(S){
-    if(S.week<9||S.year.pursuit==='stop')return null;
+    if(Life.female(S)||S.week<9||S.year.pursuit==='stop')return null;
     if(S.year.pursuit==='unmet'&&S.week<=12)return pursuitScene(S);
     return [10,13,16,20].includes(S.week)?pursuitScene(S):null;
   }
+  function paperAccess(S){
+    const f=S.year.flags;
+    return Life.female(S)?
+      (S.october.mode==='friends'||f.paperClassmateInvite?'':'这周先在教室和林遥一起试纸样，问清周日安排'):
+      (S.october.mode==='undecided'?'先和林遥明确是朋友还是想继续靠近':'');
+  }
   function weekend(S){
+    if(S.week>=21)return window.CampusYearTwo?.weekend(S)??[];
     const w=S.week,f=S.year.flags,v=visitor(S),P=t=>L(v.who,t),cl=sweet(S);
+    const paperGate=w===15?paperAccess(S):'';
     const make=(id,title,ls,choices,extra={})=>scene(id,title,ls,choices,{cost:1,energy:-10,day:0,tag:'本周故事',effects:{friend:1},scene:'classroom',desc:'这一周的独立经历；选完会留下后续回应。',...extra});
     const all={
       7:[make('headphone7','阿哲：先听出哪里不对',[A('耳机一边没声，先别急着拆。你用自己的播放器试一试。'),U('也可能是这首歌本来就这样。'),A('那就换一首再说。')],[opt('compare','比较两个音源，不碰危险电路',[A('换了就好了。省下一次乱买东西。')],{headphone:true})]),make('stands7','林遥：看台散场以后',[Y('胶带放左边，剪刀套上盖。我们最后再走。'),U('你是不是又摸到头发了？'),Y('……这次你先别笑。')],[opt('tidy','一起把散场的工具收好',[Y(cl?'下回我先叫你来。不是只叫你来收东西。':'谢谢。下回你忙就提前说，我再找人。')],{standsTogether:true})],{day:1,effects:cl?{warm:2}:{friend:2}})],
@@ -174,17 +192,27 @@ window.CampusYearOne = (() => {
       12:[make('record12','赵程：补录不是点一下开始',[Z(f.filmDuty==='audience'?'你说只当观众，今天来帮一次也可以，不自动变成长期。':'周六留两段，去找安静的位置录完，再回来试听。')],[opt('record','实际留一整天，把收音补完',[Z('这次名字写录音协助。你先核一下，别把不是你做的也算上。')],{recorded:true})],{cost:2,energy:-20}),make('queue12','林遥：排队买新本子',[Y('不买封面最好看的，先看看纸会不会洇。')],[opt('test','陪她试纸，也给自己选一页',[Y(cl?'你这本要不要也画只鸟？我保证这次不画成饭勺。':'这支笔先给你试。别只听我说。')],{notebookTrip:true})],{day:1,effects:cl?{warm:2}:{friend:2}})],
       13:[make('radio13','广播站：今天是一群人的节目',[P(S.year.pursuit==='friends'?'你推荐的歌不一定能排上，我们一起看时长。':'我把私下那段话删了。节目给全校听，你不用替我承受起哄。')],[opt('group','和大家一起排节目，不当公开表白',[N('最后留下的是大家选的两首歌，没有拿谁的名字当噱头。')],{radioGroup:true})],{gate:['friends','welcome'].includes(S.year.pursuit)?'':'没有接受节目邀请'}),make('meal13','妈妈上班后：自己安排一顿饭',[M('剩菜在冰箱，吃之前热透。不会弄就等我回来一起做。')],[opt('cook','和妈妈核清步骤，自己把饭安排好',[M('这样就行。你能照顾自己，我也不用下班一路催着走。')],{ownMeal:true})],{day:1,scene:'home',energy:12,effects:{family:2}})],
       14:[make('retake14','阿哲：帮他拍一张合适的证件照',[A('不用把我修成另一个人。衣领歪了你提醒一下。')],[opt('photo','确认他满意，再把文件交给他',[A('这张行。文件给我，不要替我传群里。')],{azhePhoto:true})]),make('river14','一个人的河边：不急着回复',[N('消息还在手机里。你把屏幕按灭，先听了一会儿水声。')],[opt('pause','把不高兴写清，等平静后再说',[N('纸上没有谁应该永远理解谁。你先写自己等了多久，又希望以后怎样说。')],{namedFeelings:true})],{day:1,energy:20,effects:{}})],
-      15:[make('retake15','赵程：周六补一个空镜头',[Z('我自己的时间也排好了，今天只补这个，不临时拉你再做半部片子。')],[opt('shot','留一段补完，按约收工',[N('拍好之后，你们真的收了机子，没有把“都来了”当成继续占时间的理由。')],{retake:true})]),make('trial15','周日 A：参加学习小组试讲',[L('teacher','从准备到讲完都在今天。不赶下一场，就慢慢把问题说清楚。')],[opt('teach','留整天，试着讲给别人听',[N('第一遍有人没懂。你换了一个例子，才看见对方抬头。')],{trialTalk:true})],{day:1,cost:2,energy:-24,effects:{study:5},desc:'和纸店同在周日；全天两段，只能选其一。'}),make('paper15','周日 B：和林遥去远郊纸店',[Y('回程的车我查过了。你真能留一整天，我们才出发。')],[opt('paper','留整天，试纸、吃饭、坐车回来',[Y(cl?'你今天没有一路看表。这样挺好的。':'你看，这种纸比学校旁边那家薄，带回去得垫硬板。'),N(cl?'回程时，她把纸袋换到外侧，肩膀轻轻碰到你，又没有急着让开。':'你们把纸角垫好，轮流拎了一路。')],{paperTrip:true},{cg:'spring'})],{day:1,cost:2,energy:-18,effects:cl?{warm:4}:{friend:3},gate:S.october.mode==='undecided'?'先和林遥明确是朋友还是想继续靠近':'',desc:'和试讲同在周日；全天两段，只能选其一。'})],
+      15:[make('retake15','赵程：周六补一个空镜头',[Z('我自己的时间也排好了，今天只补这个，不临时拉你再做半部片子。')],[opt('shot','留一段补完，按约收工',[N('拍好之后，你们真的收了机子，没有把“都来了”当成继续占时间的理由。')],{retake:true})]),make('trial15','周日 A：参加学习小组试讲',[L('teacher','从准备到讲完都在今天。不赶下一场，就慢慢把问题说清楚。')],[opt('teach','留整天，试着讲给别人听',[N('第一遍有人没懂。你换了一个例子，才看见对方抬头。')],{trialTalk:true})],{day:1,cost:2,energy:-24,effects:{study:5},desc:'和纸店同在周日；全天两段，只能选其一。'}),make('paper15','周日 B：和林遥去远郊纸店',[Y('回程的车我查过了。你真能留一整天，我们才出发。')],[opt('paper','留整天，试纸、吃饭、坐车回来',[Y(cl?'你今天没有一路看表。这样挺好的。':'你看，这种纸比学校旁边那家薄，带回去得垫硬板。'),N(cl?'回程时，她把纸袋换到外侧，肩膀轻轻碰到你，又没有急着让开。':'你们把纸角垫好，轮流拎了一路。')],{paperTrip:true},{cg:'spring'})],{day:1,cost:2,energy:-18,effects:cl?{warm:4}:{friend:3},gate:paperGate,desc:'和试讲同在周日；全天两段，只能选其一。'})],
       16:[make('makeup16','林遥：这次先确认能不能来',[Y('我确认过画室时间了。周六留一段去近一点的画材店，行吗？不行我们再约。')],[opt('meet','实际赴约，不把一句原谅当完成',[Y('我今天提前到了。不是要你夸，是不想再让你站着猜。'),U('那走吧，这次不用赶。')],{makeupKept:true},{cg:'spring'})],{gate:f.reschedule?'':'没有约定过这次补约',effects:cl?{warm:3}:{friend:2}}),make('budget16','自己的零钱：分开借款和花销',[N('兼职收入、借款、买书的花销各有一行。')],[opt('check','把零钱账核对一次，再定下次花销',[N('你没有把没收回来的钱当成已经在手里。想买的东西，先写到另一页。')],{budget:true})],{day:1,energy:8,effects:{}})],
       17:[make('route17','父亲：查一次外地通勤',[L('father','宿舍到厂门要坐两站。你帮我看看末班车，别光看白天。')],[opt('bus','一起查清通勤，记下备用联系方式',[L('father','这条我没想到。到了以后我自己再走一遍，和图上不一样就告诉你。')],{fatherRoute:true})],{scene:'home',energy:0,effects:{family:2}}),make('window17','林遥：两分钟不乱动的模特',[Y('不是画你的脸，画校服肩上的光。你可以看窗外。')],[opt('pose','留一段让她画完，也收下不完美的试稿',[Y(cl?'下次我还想画。要问你有没有空的那种。':'谢谢。你也可以试着画，别一开始就和我比。')],{windowPose:true})],{day:1,effects:cl?{warm:3}:{friend:2}})],
       18:[make('dinner18','家里：把岗位清单看完',[M('吃住和收入分开算，不要只看最后那个大数字。')],[opt('list','留一段问清具体条件，也说舍不得',[L('father','我听见了。不是说走了就不用管家里的日子。'),N('你们在清单上添了探亲和通话时间，没有写成谁替谁作出的决定。')],{jobTalk:true},{cg:'dinnerYear'})],{scene:'home',energy:8,effects:{family:3}}),make('sound18','赵程：先问别人愿不愿意入镜',[Z('上次有人说不想被拍。我把那段移走，你帮我找还有哪里露了脸。')],[opt('privacy','逐段核对，移除未同意的画面',[N('片子短了十几秒。你们没把这当成别人欠作品的。')],{privacyCut:true})],{day:1,cost:2,energy:-18})],
       19:[make('prepare19','学习展示：真实的一整天准备',[L('teacher','报名表上有你。今天准备完，再决定最终上台的分工。')],[opt('prepare','准备、试讲、互问，各做一遍',[N('你们没有只对着答案分角色。有人卡住时，先把那一步留在白板上。')],{prepared:true})],{cost:2,energy:-26,effects:{study:5},gate:f.applied?'':'还没有在本周报名'}),make('feedback19','林遥：把没被选上的画拿回来',[Y('这张没选上。不是别人故意看不见我，是我自己也知道没处理好光。')],[opt('listen','听她说不甘心，不替她否认结果',[U('难受就先难受。我能陪你把它拿回去。'),Y('好。明天我再看怎么改，今天先不改。')],{unselectedDrawing:true})],{day:1,effects:cl?{warm:2}:{friend:2}})],
       20:[make('repay20','阿哲：暑假前把借款对清',[A('放假前再问你一次，钱这次怎么给方便？')],[opt('receive','收回剩余借款，原额入账',[N('你们把那笔旧记录划清，之后吃饭各付自己的。')],{loanSettled:true},{repay:S.year.loan-S.year.loanPaid})],{gate:S.year.loan>S.year.loanPaid?'':'没有未结清的借款',energy:0}),make('summer20','放假后：提前约一次，不先占整夏天',[Y('暑假我还要上画室。想出来的时候，我们先对时间。')],[opt('contact','留下联系方式和真实可用的时段',[Y(cl?'我会找你的。你也别每次都等我先问。':'好。有新画我发你，也听你讲自己的事。')],{summerMeetPlan:true},{cg:'summer'})],{day:1,effects:cl?{warm:3}:{friend:2}})]
     };
-    return (all[w]||[]).map(e=>({...e,lines:lines(e,e.lines),choices:e.choices.map(c=>({...c,after:c.after,entry:c.entry||`你完成了「${e.title}」。${c.after.at(-1)?.[1]||''}`}))}));
+    const events=all[w]||[];
+    if(Life.female(S)&&[9,13].includes(w)){
+      const radio=events[0];
+      radio.title='广播站：两分钟的试播';
+      radio.gate=Life.chen(S)?'':'先和陈聿聊一回点歌或节目';
+      radio.lines=[P('耳机先借你。你听过以后帮我挑一条，哪个开头听起来最不像早读？'),U('我能先听听最像早读的那条吗？')];
+      radio.choices=[opt('listen','听两段试播，跟大家选开场',[P('用第二条。第一条留着，下回替韩老师催早读。')],{[w===9?'radioVisit':'radioGroup']:true})];
+    }
+    return events.map(e=>({...e,...(e.id==='stairs9'?{scene:'rain-cg',cinematic:true}:{}),
+      lines:lines(e,e.lines),choices:e.choices.map(c=>({...c,entry:c.entry||`你完成了「${e.title}」。${c.after.at(-1)?.[1]||''}`}))}));
   }
   function available(S,e,c=null){
     if(e.gate)return e.gate;
+    if(S.year?.history?.some(x=>x.week===S.week&&x.id===e.id))return '这周已经把这段经历写进手记。';
     if(c?.money<0&&S.weekend.wallet < -c.money)return `零用钱不足 ${-c.money} 元，可选择其他回应`;
     return '';
   }
@@ -201,6 +229,7 @@ window.CampusYearOne = (() => {
   function settle(S){
     if(S.week<7||S.year.settled.includes(S.week))return [];
     const y=S.year,f=y.flags,notes=[];y.settled.push(S.week);
+    if(S.week>=21)return window.CampusYearTwo?.settlementNotes(S)??notes;
     if(S.week===7&&S.october.sportsPhoto&&!f.cameraKept){if(f.cameraDeclined){f.cameraCancelled=true;notes.push('你提前说明无法负责摄影，赵程和阿哲重新分工；当天摄影没有你的署名，之后仍可重新合作。');}else{f.cameraMissed=true;notes.push('运动会摄影约定没有兑现。赵程和阿哲完成了工作，之后会按这件事重新确认你的时间。');}}
     if(S.week===15&&!f.trialTalk&&!f.paperTrip)notes.push('你没有参加那两个周日安排。他们各自完成了当天的事，你把时间留给了别的生活。');
     if(S.week===19&&f.applied){f.showcaseResult=f.prepared?'selected':'reserve';notes.push(f.prepared?'展示试讲后，小组进入校内交流环节。名额属于完成准备的小组，后面还有工作要做。':'登记之后没有完成准备，最终没进这次交流。韩老师把下次可参加的旁听时间发给了你。');}
@@ -219,12 +248,11 @@ window.CampusYearOne = (() => {
     rows.push(f.paperTrip?'纸店那天，你们真的坐了来回两趟车。学习试讲由别的小组完成。':f.trialTalk?'你试着把一道题讲给别人听。林遥去了纸店，回来把见闻讲给你。':'那个有两场安排的周日，你留给了其他事情。');
     if(f.waited)rows.push(f.makeupKept?'等人的不愉快没有被一句道歉盖过。后来那次约，她提前确认，也真的先到了。':'校门口那次等待，你把自己的不高兴说了出来。没有赴过的改约，不写成共同回忆。');
     rows.push(S.year.loan>S.year.loanPaid?`阿哲还有 ${S.year.loan-S.year.loanPaid} 元借款未结，账仍保留。`:S.year.loan?'借出的返程车费已经原额归还，没有变成友情奖励。':'你没有借出车费。阿哲仍有自己的办法，你们仍能当同学。');
-    rows.push(S.year.pursuit==='stop'?`${visitor(S).name}接受了拒绝，没有继续在门口等你。`:S.year.pursuit==='friends'?`和${visitor(S).name}说清了同学边界，热闹也能留在普通友情里。`:S.year.pursuit==='welcome'?`${visitor(S).name}曾很热情地靠近；认识并不等于答应恋爱。`:'走廊上还有没认识的人。这一局没看见的故事，没有被补成已经发生。');
+    if(!Life.female(S))rows.push(S.year.pursuit==='stop'?`${visitor(S).name}接受了拒绝，没有继续在门口等你。`:S.year.pursuit==='friends'?`和${visitor(S).name}说清了同学边界，热闹也能留在普通友情里。`:S.year.pursuit==='welcome'?`${visitor(S).name}曾很热情地靠近；认识并不等于答应恋爱。`:'走廊上还有没认识的人。这一局没看见的故事，没有被补成已经发生。');
     rows.push(f.family18||f.jobTalk?'父亲暑假要去外地。饭桌上，你们谈过吃住和以后怎样联系。':'父亲的外地岗位已经确定。你听到的是家里后来讲给你的消息，没参与的商议不冒充亲历。');
-    if(sweet(S))rows.push('你和林遥已经有了一些靠近。正式表白仍留在高二，不把相处舒服直接判成恋爱成功。');
-    else rows.push('林遥仍是同学或朋友。高一结束，没有替你安排一段从未开始的恋爱。');
-    return rows;
+    if(!Life.female(S))rows.push(sweet(S)?'换了座位，你还是会绕过去找林遥。她有时也会先把那张椅子空出来。':'分完班还能在食堂碰见林遥。她画画的本子换了一册。');
+    return [...rows,...Life.recap(S)];
   }
-  return {weeks,cg,fresh,normalize,extend,weekday,weekend,bonus,visitor,sweet,lines,available,apply,settle,recap};
+  return {weeks,cg,fresh,normalize,extend,weekday,weekend,bonus,visitor,sweet,lines,available,paperAccess,apply,settle,recap};
 })();
 window.CampusYearOne.extend(window.CAMPUS_CONTENT);

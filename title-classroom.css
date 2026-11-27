@@ -1,0 +1,259 @@
+#game.at-title { height: 100dvh; min-height: 0; background: var(--campus-night); }
+#game.at-title > :is(.world,.light-grain) { display: none; }
+
+#title-screen.title-classroom {
+  --title-offset: clamp(22px,6.2vw,108px);
+  --title-left: max(var(--title-offset),env(safe-area-inset-left));
+  --title-right: max(var(--title-offset),env(safe-area-inset-right));
+  --title-bright: #fff0d8;
+  --title-quiet: #e0d3bd;
+  --title-shadow: 0 1px 5px #231f1b,0 2px 16px #211e1a9c;
+  position: relative;
+  display: block;
+  height: 100%;
+  padding: 0;
+  isolation: isolate;
+  overflow: auto;
+  color: var(--title-bright);
+  background: var(--campus-night);
+}
+#title-screen[hidden] { display: none; }
+.classroom-film-frame {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  overflow: hidden;
+  background: var(--campus-night);
+}
+.classroom-film-frame :is(img,video) {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+  object-position: 68% 48%;
+  filter: sepia(.13) saturate(1.13) contrast(1.055) brightness(.98);
+}
+.classroom-film-frame video { visibility: hidden; }
+.classroom-film-frame[data-video-ready] video { visibility: visible; }
+
+.title-classroom::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    linear-gradient(to top,#27211ef0 0%,#29231fd1 9%,#2c241f70 19%,transparent 32%),
+    radial-gradient(ellipse at 4% 33%,#27221cd6 0%,#28211c8e 20%,transparent 46%),
+    linear-gradient(180deg,#221f1b8c,transparent 19%),
+    radial-gradient(ellipse at 42% 26%,#ffca8e30,transparent 48%);
+}
+.title-desk {
+  min-height: 100%;
+  display: grid;
+  grid-template-columns: minmax(0,1fr) auto;
+  grid-template-rows: auto auto auto minmax(8px,1fr) auto;
+  align-items: start;
+  padding: max(9px,env(safe-area-inset-top)) var(--title-right) max(clamp(24px,8.2vh,78px),env(safe-area-inset-bottom)) var(--title-left);
+  text-shadow: var(--title-shadow);
+}
+.title-heading { grid-column: 1; grid-row: 2; justify-self: start; }
+#title-screen h1.title-wordmark {
+  margin: 0;
+  color: inherit;
+  font: 400 clamp(38px,4.1vw,67px)/1.15 var(--campus-reading);
+  letter-spacing: .065em;
+  text-shadow: var(--title-shadow);
+}
+.title-heading p {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin: clamp(11px,2.6vh,22px) 0 0;
+  color: var(--title-quiet);
+  font: 400 clamp(11px,1.05vw,14px)/1.55 var(--campus-reading);
+  letter-spacing: .12em;
+}
+.title-heading p::before { content: ""; width: 19px; border-top: 1px solid #d1b49275; }
+.title-navigation {
+  grid-column: 1;
+  grid-row: 3;
+  display: grid;
+  justify-self: start;
+  width: min(100%,215px);
+  margin-top: clamp(24px,7.5vh,66px);
+}
+.title-navigation > button {
+  position: relative;
+  display: grid;
+  align-content: center;
+  justify-items: start;
+  gap: 1px;
+  min-height: 53px;
+  width: 100%;
+  padding: 5px 6px 5px 26px;
+  border: 0;
+  background: transparent;
+  color: var(--title-quiet);
+  text-align: left;
+  text-shadow: inherit;
+}
+.title-navigation > button::before {
+  content: "";
+  position: absolute;
+  top: 23px;
+  left: 2px;
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: .66;
+}
+.title-navigation > button::after {
+  content: "";
+  position: absolute;
+  right: 7px;
+  left: 24px;
+  bottom: 6px;
+  height: 1px;
+  background: linear-gradient(90deg,#efc394b3,transparent);
+  opacity: 0;
+  transition: opacity .2s ease;
+}
+.title-navigation strong { font: 400 clamp(16px,1.55vw,22px)/1.35 var(--campus-reading); letter-spacing: .085em; transition: transform .2s ease; }
+.title-navigation small { min-width: 0; line-height: 1.45; color: var(--title-quiet); font-size: 11px; overflow-wrap: anywhere; }
+.title-navigation > button:disabled { opacity: .79; cursor: default; }
+.title-navigation > button:enabled:is(:hover,:focus-visible),
+.title-navigation:not(:has(> button:enabled:is(:hover,:focus-visible):not(#new-game))) #new-game { color: var(--title-bright); }
+.title-navigation > button:enabled:is(:hover,:focus-visible)::before,
+.title-navigation:not(:has(> button:enabled:is(:hover,:focus-visible):not(#new-game))) #new-game::before {
+  top: 19px;
+  left: 0;
+  width: 0;
+  height: 0;
+  border-radius: 0;
+  border: solid transparent;
+  border-width: 5px 0 5px 6px;
+  border-left-color: currentColor;
+  background: none;
+  opacity: 1;
+}
+.title-navigation > button:enabled:is(:hover,:focus-visible)::after,
+.title-navigation:not(:has(> button:enabled:is(:hover,:focus-visible):not(#new-game))) #new-game::after { opacity: 1; }
+.title-navigation > button:enabled:is(:hover,:focus-visible) strong { transform: translateX(3px); }
+
+.title-resources {
+  grid-column: 1 / -1;
+  grid-row: 1;
+  display: flex;
+  justify-self: end;
+  white-space: nowrap;
+}
+.title-resources button, #title-film-toggle {
+  min-height: 40px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--title-quiet);
+  font: 400 12px/1.3 var(--campus-ui);
+  text-shadow: var(--title-shadow);
+}
+.title-resources button { display: inline-flex; align-items: center; gap: 5px; padding-inline: clamp(7px,1vw,16px); }
+.title-resources button:last-child { padding-right: 0; }
+.title-resources button + button { position: relative; }
+.title-resources button + button::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  height: 12px;
+  border-left: 1px solid #f1eadd46;
+}
+.title-resources svg { display: block; width: 15px; height: 15px; filter: drop-shadow(0 1px 2px #171916); }
+.title-resources button:hover, #title-film-toggle:hover { color: var(--title-bright); }
+
+.title-foot {
+  grid-column: 1 / -1;
+  grid-row: 5;
+  display: flex;
+  min-width: 0;
+  align-items: end;
+  justify-content: space-between;
+  gap: 6px 14px;
+}
+#opening-replay {
+  position: relative;
+  display: grid;
+  justify-items: start;
+  gap: 7px;
+  min-width: 0;
+  min-height: 49px;
+  padding: 0 29px 6px 12px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  text-shadow: inherit;
+}
+#title-opening-label { color: var(--title-quiet); font: 400 12px/1.45 var(--campus-reading); letter-spacing: .11em; }
+#title-opening-label::before {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 0;
+  height: 13px;
+  border-left: 1px solid #d1ac81;
+}
+#title-opening-line { font: 400 clamp(14px,1.45vw,20px)/1.55 var(--campus-reading); letter-spacing: .075em; }
+.title-play-mark {
+  position: absolute;
+  right: 9px;
+  bottom: 15px;
+  width: 0;
+  height: 0;
+  border: solid transparent;
+  border-width: 4px 0 4px 6px;
+  border-left-color: #eecda7;
+  transition: transform .2s ease;
+}
+#opening-replay:is(:hover,:focus-visible) .title-play-mark { transform: translateX(3px); }
+#title-film-toggle { flex: none; white-space: nowrap; }
+#title-film-toggle[hidden] { display: none; }
+#title-screen button:focus-visible { outline: 1px solid #ffe0be; outline-offset: -1px; }
+
+@media (min-aspect-ratio: 4/3) {
+  .classroom-film-frame :is(img,video) { transform: scale(1.105); transform-origin: left top; }
+}
+@media (prefers-reduced-motion:no-preference) {
+  .title-heading, .title-navigation, .title-foot { animation: campus-title-in .82s ease-out both; }
+  @keyframes campus-title-in { from { opacity: 0; } }
+}
+@media (max-width:700px) {
+  .title-navigation { margin-top: clamp(17px,4.8vh,37px); }
+  .title-navigation > button { min-height: 47px; }
+  .title-resources button { font-size: 11px; }
+}
+@media (max-width:520px) and (orientation:portrait) {
+  .classroom-film-frame :is(img,video) { object-position: 72% 48%; }
+  .title-classroom::before {
+    background:
+      linear-gradient(to top,#27221ff2 0%,#2b2622d9 17%,#2a251f73 42%,transparent 63%),
+      linear-gradient(160deg,#211e1bcc,transparent 37%);
+  }
+  .title-desk { grid-template-rows: auto auto minmax(20px,1fr) auto auto; padding-bottom: max(18px,env(safe-area-inset-bottom)); }
+  .title-heading { margin-top: 13px; }
+  .title-navigation { grid-row: 4; margin: 0 0 16px; }
+}
+@media (max-height:460px) and (orientation:landscape) {
+  .title-desk { padding-bottom: max(10px,env(safe-area-inset-bottom)); }
+  #title-screen h1.title-wordmark { font-size: clamp(30px,4.9vw,44px); }
+  .title-heading p { margin-top: 7px; }
+  .title-navigation { margin-top: 13px; }
+  .title-navigation > button { min-height: 41px; padding-block: 4px; }
+  .title-navigation > button::before { translate: 0 -6px; }
+  .title-navigation > button::after { bottom: 3px; }
+}
+@media (prefers-reduced-motion:reduce) {
+  .title-navigation strong, .title-navigation > button::after, .title-play-mark { transition: none; }
+}

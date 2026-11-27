@@ -1,0 +1,255 @@
+/* School registers and the stage HUD share the same paper, ink and fine rules. */
+body { font-family: var(--campus-ui); color: var(--campus-ink); }
+#game { --panel-paper: var(--campus-paper); --panel-rule: #a598825c; --panel-accent: #79533a; --panel-hover: #ad8b6215; }
+.scene-fade { position: absolute; inset: 0; z-index: 2; pointer-events: none; background-repeat: no-repeat; }
+@property --campus-count { syntax: "<integer>"; initial-value: 0; inherits: true; }
+.ui-counting { position: relative; color: transparent !important; }
+.ui-counting::after {
+  position: absolute; inset: 0; color: var(--campus-light); white-space: pre;
+  counter-reset: campus-value var(--campus-count);
+  content: counter(campus-value) attr(data-unit);
+}
+
+.modal-backdrop:not([data-ambient-lesson]) { background: #26251d66; backdrop-filter: none; }
+.modal-backdrop {
+  padding: max(18px,env(safe-area-inset-top)) max(18px,env(safe-area-inset-right))
+           max(18px,env(safe-area-inset-bottom)) max(18px,env(safe-area-inset-left));
+}
+#game .modal {
+  max-height: min(calc(100dvh - 36px),900px);
+  padding: clamp(18px,3vw,38px);
+  text-align: left;
+  background: var(--panel-paper);
+  border: 0;
+  border-top: 1px solid var(--campus-taupe);
+  border-radius: 0;
+  box-shadow: 0 17px 42px #211d1943;
+  scrollbar-color: #b29e86 transparent;
+  scrollbar-width: thin;
+}
+#game .modal-top { margin-bottom: 4px; min-height: 31px; }
+#game .modal-kicker { color: var(--panel-accent); font-size: 11px; letter-spacing: .12em; }
+#game .modal-kicker:empty { visibility: hidden; }
+#game .close-button {
+  min-height: 34px; min-width: 34px; margin-inline: auto -4px; padding: 0;
+  color: var(--campus-muted); background: transparent; font-size: 21px; border: 0;
+}
+#game .close-button:hover { color: var(--panel-accent); background: var(--panel-hover); }
+#game .modal h2 {
+  margin: 0 0 clamp(12px,2vh,20px); padding-bottom: 11px;
+  border-bottom: 1px solid var(--panel-rule);
+  font: 650 clamp(23px,3.3vw,37px)/1.37 var(--campus-reading);
+  letter-spacing: .015em; overflow-wrap: anywhere;
+}
+#game .modal h3 { font-family: var(--campus-reading); }
+#game .modal :is(.modal-note,.keyboard-tip,.identity-note) { color: var(--campus-muted); }
+#game .modal .modal-lead { font-family: var(--campus-ui); line-height: 1.8; }
+#game .modal .receipt {
+  padding: 8px 12px; border: 0; border-left: 1px solid var(--campus-brick);
+  border-radius: 0; background: #b77a5510; color: var(--campus-ink);
+}
+#game .modal-actions {
+  gap: 6px 14px;
+  margin-top: 19px;
+  padding-top: 8px;
+  border-top: 1px solid var(--panel-rule);
+}
+#game :is(.modal,.weekend-footer) :is(.primary-button,.secondary-button) {
+  min-height: 41px; padding: 7px 8px; border: 0; border-radius: 0;
+  background: transparent; color: var(--campus-muted); font: 500 13px/1.6 var(--campus-ui);
+  box-shadow: none;
+}
+#game :is(.modal,.weekend-footer) .primary-button {
+  color: var(--panel-accent); border-bottom: 1px solid var(--campus-brick); font-weight: 650;
+}
+#game :is(.modal,.weekend-footer) :is(.primary-button,.secondary-button):hover:enabled {
+  color: var(--campus-ink); background: var(--panel-hover);
+}
+#game .modal :is(.choice,.school-answers button,.extras-item,.school-grid button,.player-record-links button) {
+  min-height: 43px; padding: 9px 7px; margin: 0;
+  border: 0; border-bottom: 1px solid var(--panel-rule); border-radius: 0;
+  background: transparent; box-shadow: none; color: var(--campus-ink); text-align: left;
+}
+#game .modal :is(.choice,.school-answers button,.extras-item,.school-grid button,.player-record-links button):is(:hover,:focus-visible):enabled {
+  background: var(--panel-hover); box-shadow: inset 1px 0 var(--campus-brick);
+}
+#game .modal .choices { gap: 0; margin-block: 5px 0; }
+#game .modal :is(.extras-list,.school-grid) { grid-template-columns: 1fr; gap: 0; }
+#game .modal .extras-item {
+  display: grid; grid-template-columns: minmax(120px,.65fr) minmax(0,1fr);
+  align-items: baseline; gap: 2px 15px;
+}
+#game .modal .extras-item small { grid-row: 1; color: var(--panel-accent); }
+#game .modal .extras-item strong {
+  grid-row: 2; margin: 0; font: 650 16px/1.45 var(--campus-reading);
+}
+#game .modal .extras-item > span { grid-row: 2; grid-column: 2; font-size: 12px; color: var(--campus-muted); }
+#game .modal .extras-settings { padding-top: 6px; margin-top: 9px; }
+#game .modal :is(.actor-card,.emotion-card,.cg-card,.situation-card) {
+  background: transparent; border: 0; border-bottom: 1px solid var(--panel-rule); border-radius: 0; box-shadow: none;
+  color: var(--campus-ink);
+}
+#game .modal :is(.actor-card,.emotion-card,.cg-card,.situation-card):hover:enabled { background: var(--panel-hover); }
+#game .modal .cg-card:disabled img { filter: saturate(.45); }
+.gallery-links { display: flex; flex-wrap: wrap; gap: 0 11px; margin-top: 9px; border-top: 1px solid var(--panel-rule); }
+#game .modal :is(.margin-hint,.plan-preview,.balance-rules) { border-color: var(--panel-rule); background: transparent; box-shadow: none; }
+#game .modal :is(.plan-row,.stat-line,.journal-entry,.year-recap) { border-color: var(--panel-rule); background: transparent; }
+#game .modal :is(select,input) { border-radius: 0; border-color: #a89c89; background: #f7f0e4; color: var(--campus-ink); }
+#game .modal :is(button,input,select):focus-visible { outline: 1px solid var(--panel-accent); outline-offset: 2px; }
+#game .modal .actor-grid { gap: clamp(9px,2vw,22px); }
+#game .modal .core-stats { background: transparent; border-color: var(--panel-rule); padding-block: 10px; }
+#game .modal .core-stat + .core-stat { border-color: var(--panel-rule); }
+#game .modal .core-stat strong { color: var(--campus-ink); font-family: var(--campus-reading); font-variant-numeric: tabular-nums; }
+#game .modal .admission-stats,
+#game .modal :is(.growth-profile,.player-record-links) { border-color: var(--panel-rule); }
+#game .modal :is(.player-record-portrait,.identity-setup .identity-art) { background: #d5c9b666; }
+#game .modal .identity-card { border: 0; border-bottom: 1px solid var(--panel-rule); background: transparent; box-shadow: none; }
+#game .modal .identity-card.selected { outline: 1px solid var(--campus-brick); outline-offset: -1px; background: var(--panel-hover); }
+#game .modal :is(.growth-tabs,.report-buttons,.daybook-actions) button {
+  background: transparent; border: 0; border-bottom: 1px solid var(--panel-rule); border-radius: 0; color: var(--campus-ink);
+}
+#game .modal .growth-tabs button:hover { color: var(--panel-accent); background: var(--panel-hover); }
+#game .modal .mastery-grid { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 0 15px; }
+#game .modal .mastery-grid button {
+  min-width: 0; background: transparent; color: var(--campus-ink);
+  border: 0; border-bottom: 1px solid var(--panel-rule); border-radius: 0; box-shadow: none;
+}
+#game .modal .mastery-grid button[aria-pressed=true] { box-shadow: inset 1px 0 var(--campus-brick); background: var(--panel-hover); }
+#game .modal meter { height: 5px; margin-block: 5px; accent-color: var(--campus-green); }
+#game .modal meter::-webkit-meter-bar { background: #b9ad9765; border: 0; border-radius: 0; }
+#game .modal meter::-webkit-meter-optimum-value { background: var(--campus-green); }
+#game .modal meter::-moz-meter-bar { background: var(--campus-green); }
+#game .modal :is(.week-schedule li,.credits-list div) {
+  min-height: 34px; border-bottom: 1px solid var(--panel-rule);
+}
+.credits-list { margin: 0; }
+.credits-list div { display: grid; grid-template-columns: 7em 1fr; align-items: baseline; padding-block: 8px; gap: 8px; }
+.credits-list dt { color: var(--campus-muted); font-size: 12px; }
+.credits-list dd { margin: 0; overflow-wrap: anywhere; }
+
+#game #play-screen { --place-ink: #34332bdf; --place-accent: var(--campus-gold); --place-paper: var(--panel-paper); }
+#game:not(.at-title) .world::after {
+  background: linear-gradient(to bottom,#252620b0,transparent 19% 78%,#2a2822b8);
+}
+#game #play-screen .scene-actions {
+  top: max(67px,calc(env(safe-area-inset-top) + 52px));
+  border-top: 1px solid #e1baa0ad; box-shadow: 0 3px 16px #131a1326;
+}
+#game #play-screen .scene-actions:has([aria-expanded=false]) {
+  border-top: 0; border-bottom: 1px solid #f1eadd77; box-shadow: none; background: #302e28c2;
+}
+#game #play-screen .scene-actions .reminder {
+  background: transparent; border-left: 1px solid var(--campus-brick);
+}
+#game #play-screen .scene-marker i {
+  border-color: #f1eaddab; background: #403a3269; box-shadow: 0 0 0 2px #2d28254d;
+}
+#game #play-screen .scene-marker span { background: #36312abe; border-radius: 0; font-size: 11px; }
+#game #play-screen .scene-marker:is(:hover,:focus-visible) span { background: var(--panel-paper); color: var(--campus-ink); }
+#game #play-screen #hotspots > button.done .hotspot-ring {
+  border-radius: 0; width: 8px; height: 5px; transform: rotate(-45deg); border-width: 0 0 1px 1px;
+  color: var(--place-accent);
+}
+#game #play-screen .player-rail {
+  gap: 10px; border-bottom: 1px solid #f1eadd5d; padding-bottom: 3px;
+}
+#game #play-screen .player-rail :is(.profile-chip,.energy-budget) {
+  background: #34322cb3; border: 0; box-shadow: none;
+}
+#game #play-screen .player-rail .profile-chip img { border: 0; border-radius: 2px; width: 34px; height: 34px; }
+#game #play-screen .player-rail .energy-budget { min-width: 88px; }
+#game #play-screen .player-rail .energy-track i { background: #dfb79b; }
+#game #play-screen .bottom-bar { background: #292820c0; color: var(--campus-light); box-shadow: none; }
+#game #play-screen .bottom-bar :is(.place-button,.plan-button,.finish-button) {
+  background: transparent; box-shadow: none; border: 0; color: var(--campus-light);
+}
+#game #play-screen .bottom-bar .place-button.active { color: #f2c3a4; border-bottom: 1px solid #f2c3a4; }
+#game #play-screen .bottom-bar .finish-button { color: #ffdec4; border-left: 1px solid #f1eadd47; }
+#game #play-screen .bottom-bar button:hover { background: #f1eadd17; }
+#game .toast { color: var(--campus-light); background: #333028ef; border-left: 1px solid var(--campus-brick); box-shadow: none; }
+
+#game .weekend-screen {
+  --journal-gutter: clamp(16px,4.2vw,64px);
+  inset: 67px max(var(--journal-gutter),env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) auto;
+  width: min(620px,calc(100% - 2 * var(--journal-gutter)));
+  padding: clamp(14px,2.5vw,29px);
+  gap: 8px;
+  border-top: 1px solid var(--campus-taupe);
+  background: #f1eaddf8;
+}
+#game .weekend-screen :is(.weekend-kicker,.weekend-heading p,.weekend-stats) { color: var(--campus-muted); }
+#game .weekend-screen .weekend-heading h2 { color: var(--campus-ink); font-family: var(--campus-reading); letter-spacing: 0; }
+#game .weekend-screen .weekend-stats { border: 0; background: transparent; box-shadow: none; }
+#game .weekend-screen .weekend-tabs { min-height: 0; border-bottom: 1px solid var(--panel-rule); padding-bottom: 3px; }
+#game .weekend-screen .weekend-tabs button,
+#game .weekend-screen .weekend-tabs button.selected {
+  background: transparent; color: var(--campus-muted); border: 0; border-bottom: 1px solid transparent; border-radius: 0;
+}
+#game .weekend-screen .weekend-tabs button.selected { color: var(--panel-accent); border-bottom-color: var(--campus-brick); }
+#game .weekend-screen .weekend-card {
+  display: grid; grid-template-columns: minmax(0,1fr) minmax(60px,28%); align-content: start;
+  grid-template-areas: "category effect" "action effect" "detail effect";
+  min-height: 0; padding: 8px 5px; border: 0; border-bottom: 1px solid var(--panel-rule); border-radius: 0;
+  background: transparent; color: var(--campus-ink); box-shadow: none;
+}
+#game .weekend-screen .weekend-events { grid-template-columns: 1fr; }
+#game .weekend-screen .weekend-card:hover:enabled { background: var(--panel-hover); }
+#game .weekend-screen .weekend-card.done { box-shadow: inset 1px 0 var(--campus-brick); }
+#game .weekend-screen .weekend-card :is(small,em) { color: var(--campus-muted); }
+#game .weekend-screen .weekend-card small { grid-area: category; }
+#game .weekend-screen .weekend-card strong { grid-area: action; font-family: var(--campus-reading); }
+#game .weekend-screen .weekend-card p { grid-area: detail; margin: 0; }
+#game .weekend-screen .weekend-card em { grid-area: effect; align-self: center; justify-self: end; text-align: right; }
+#game .weekend-screen .weekend-footer { border-top: 1px solid var(--panel-rule); }
+#game .holiday-screen :is(.holiday-header,.holiday-life,.holiday-choices) { color: var(--campus-ink); }
+#game .holiday-screen :is(.holiday-header,.holiday-choices) {
+  background: var(--panel-paper); border-color: var(--panel-rule); box-shadow: none;
+}
+#game .holiday-screen .holiday-actions button {
+  min-height: 65px; background: transparent; border: 0; border-bottom: 1px solid var(--panel-rule); border-radius: 0;
+}
+#game .holiday-screen .holiday-actions button:hover:enabled { background: var(--panel-hover); }
+#game .holiday-screen :is(.holiday-actions button strong,.holiday-header a) { color: var(--campus-ink); }
+#game .holiday-screen .holiday-actions button :is(span,small) { color: var(--campus-muted); }
+#game .holiday-screen :is(.holiday-calendar .today,.holiday-pocket) { border-color: var(--panel-rule); }
+#game .holiday-screen :is(.holiday-complete,.holiday-film-copy) { border-color: #b19b82; }
+
+@media(max-width:600px) {
+  .modal-backdrop {
+    padding: max(9px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right))
+             max(9px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left));
+  }
+  #game .modal { padding: 15px; max-height: calc(100dvh - 24px); }
+  #game .modal .modal-actions { margin-top: 12px; }
+  #game .modal .extras-item { grid-template-columns: 1fr; }
+  #game .modal .extras-item > span { grid-column: 1; grid-row: 3; }
+  #game #play-screen .scene-actions { top: max(54px,calc(env(safe-area-inset-top) + 43px)); bottom: auto; }
+  #game .weekend-screen { inset: 60px 0 0; width: auto; padding: 12px max(13px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(13px,env(safe-area-inset-left)); }
+}
+@media(max-height:500px) and (orientation:landscape) {
+  #game .modal { padding-block: 12px; }
+  #game .modal h2 { padding-bottom: 7px; }
+  #game #play-screen .scene-actions { top: max(50px,calc(env(safe-area-inset-top) + 42px)); }
+  #game .weekend-screen { top: 55px; padding-block: 10px; }
+}
+@media(prefers-reduced-motion:no-preference) {
+  #game .modal { animation: register-enter .31s ease-out both; }
+  @keyframes register-enter { from { opacity: 0; transform: translateY(4px); } }
+}
+@media(prefers-reduced-motion:reduce) {
+  #game .modal-backdrop,#game .modal { animation: none; }
+}
+
+/* The small games keep their timing surfaces and borrow the same control treatment. */
+#game .mini .mini-header h2 { font-family: var(--campus-reading); letter-spacing: .02em; }
+#game .mini .mini-header small { letter-spacing: .09em; }
+#game .mini .mini-header > button {
+  border: 0; border-bottom: 1px solid var(--campus-brick); border-radius: 0;
+  background: transparent; color: inherit; box-shadow: none;
+}
+#game .mini .mini-header > button:is(:hover,:focus-visible) { background: #f1eadd32; }
+#game .mini :is(.ball-console,.run-console,.phone-console) {
+  border-color: #887b6a77; border-radius: 0; background-color: #f1eadded; box-shadow: none;
+}
+#game .mini :is(.ball-console,.run-console,.phone-console) button { border-radius: 0; }
+#game:not(.at-title) .world::after { z-index: 3; pointer-events: none; }

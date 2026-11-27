@@ -1,75 +1,248 @@
-/* B: a spoken bubble, then separate little replies. Narration leaves the image open. */
-.novel{--bubble-paper:#fffef8f5;--bubble-mint:#e2f1eaf5;--bubble-ink:#314b43}
-.novel .novel-scene-veil{position:absolute;inset:0;z-index:0;opacity:0;pointer-events:none}
-.novel .novel-vignette{z-index:1;pointer-events:none;background:linear-gradient(0deg,#122a2bcc,transparent 64%)}
-.novel .novel-character{z-index:1}
-.novel .novel-caption{z-index:3;top:max(28px,env(safe-area-inset-top));left:4%;max-width:58%;padding:9px 17px;border-radius:5px 18px 18px 5px;font-size:14px;letter-spacing:.12em;background:#fffef3db}
-.novel .novel-caption:empty{display:none}
-.novel .novel-toolbar{z-index:3;top:max(28px,env(safe-area-inset-top));right:4%;gap:6px}
-.novel .novel-toolbar button{min-height:36px;padding:8px 12px;border:1px solid #f2f7e855;border-radius:18px;background:#29433bba;color:#f3f7ed;font-size:11px;backdrop-filter:blur(8px)}
-.novel .dialogue-dock{position:absolute;z-index:2;left:50%;bottom:max(25px,env(safe-area-inset-bottom));transform:translateX(-50%);width:min(1000px,88%);max-height:calc(100% - 116px);overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#b3cfbb70 transparent;padding:5px 8px 8px;scroll-padding:12px}
-.novel .dialogue-box{position:relative;inset:auto;min-height:0;max-height:none;width:auto;padding:0;margin:0;overflow:visible;border:0;box-shadow:none;background:transparent;backdrop-filter:none;color:var(--bubble-ink)}
-.novel .dialogue-identity{display:flex;align-items:center;gap:9px;width:max-content;max-width:100%;margin:0 0 8px;padding:6px 13px 6px 7px;border-radius:23px 23px 23px 8px;background:var(--bubble-mint);box-shadow:0 3px 12px #193b2725}
-.novel .speaker-avatar{width:32px;height:32px;border:1px solid #fff9;background:#a8c4b3;font-size:17px;color:#fff;overflow:hidden;border-radius:50%}
-.novel .speaker-avatar img{width:100%;height:100%;object-fit:cover;object-position:50% 13%}
-.novel #speaker-name{font-family:"Microsoft YaHei",sans-serif;font-size:14px;font-weight:500;color:#416a57;letter-spacing:.04em}
-.novel #line-counter{margin-left:16px;font-size:10px;color:#728c7b;letter-spacing:.08em}
-.novel .dialogue-bubble{background:var(--bubble-paper);border-radius:5px 25px 25px 25px;box-shadow:0 5px 20px #15392528;padding:19px 27px 20px}
-.novel .dialogue-text{min-height:2.05em;max-width:none;padding:0;font-family:KaiTi,"STKaiti","Noto Serif SC",SimSun,serif;font-size:22px;line-height:2.05;letter-spacing:.04em;white-space:pre-line;overflow-wrap:anywhere;cursor:pointer}
-.novel .dialogue-foot{min-height:32px;display:flex;justify-content:space-between;align-items:center;gap:12px;margin:8px 7px 0;color:#f3f8ee;text-shadow:0 1px 4px #122a2b}
-.novel .dialogue-foot>span{font-size:11px;letter-spacing:.05em;color:inherit;max-width:none}
-.novel #dialogue-next{min-height:38px;flex-shrink:0;padding:8px 5px 8px 14px;color:inherit;font-size:12px;border:0;border-radius:16px;background:transparent;text-shadow:inherit}
-.novel .dialogue-choices{display:grid;grid-template-columns:1fr;gap:12px;width:min(670px,92%);margin:12px 0 0 auto;padding:0 3px 3px}
-.novel .novel-choice{display:flex;align-items:center;gap:13px;width:calc(100% - 16px);margin:0 0 0 16px;padding:16px 22px;border:1px solid #d2e4d5;border-radius:24px 24px 7px 24px;background:#e5f2e8f7;box-shadow:0 4px 12px #244d3725;color:#314c40;text-align:left;transition:background .18s,transform .18s;cursor:pointer}
-.novel .novel-choice:nth-child(even){margin-left:0;border-radius:24px 24px 24px 7px}
-.novel .novel-choice>span{font-family:"Microsoft YaHei",sans-serif;font-size:15px;line-height:1.65;overflow-wrap:anywhere}
-.novel .novel-choice small{display:block;margin-top:5px;color:#667e6c;font-size:11px;line-height:1.6}
-.novel .choice-sprout{width:23px;height:23px;flex:none;fill:none;stroke:#749d81;stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round}
-.novel .novel-choice:hover{background:#f5fff4;transform:translateY(-2px)}
-.novel .novel-choice:active{transform:translateY(0)}
-.novel button:focus-visible{outline:2px solid #bde7cd;outline-offset:3px}
-.novel.is-narration .dialogue-identity{display:none}
-.novel.is-narration .dialogue-bubble{background:transparent;box-shadow:none;border-radius:0;padding:16px 18px 8px}
-.novel.is-narration .dialogue-text{color:#fffdf4;text-shadow:0 2px 5px #112322,0 0 24px #11232290;font-size:23px;line-height:1.95}
-.novel.is-narration .dialogue-foot{margin:7px 20px 0;color:#f2f5e4d9}
-.novel .dialogue-log{z-index:5;border-radius:10px 27px 27px 27px;box-shadow:0 8px 45px #132c3860}
-@media(min-width:1000px){
-  .novel.is-narration:not(.has-choices) .dialogue-dock{width:min(1100px,88%);bottom:max(35px,env(safe-area-inset-bottom))}
+/* The scene stays intact. Subtitle, thought and choice use a single bottom scrim. */
+.novel {
+  --reading-ink: var(--campus-ink);
+  --reading-light: var(--campus-light);
+  --reading-muted: #e1d8cb;
+  --reading-gold: var(--campus-gold);
+  --reading-ui: var(--campus-ui);
+  --reading-prose: var(--campus-reading);
+  --reading-size: clamp(17px,1.52vw,22px);
+  --reading-edge: clamp(22px,6vw,98px);
+  --dock-left: max(var(--reading-edge),env(safe-area-inset-left));
+  --dock-right: max(var(--reading-edge),env(safe-area-inset-right));
+  --dock-bottom: max(clamp(18px,5.4vh,54px),env(safe-area-inset-bottom));
+  --toolbar-bottom: min(calc(100% - 49px),max(15%,calc(var(--subtitle-height,0px) + var(--dock-bottom) - 12px)));
+  --reading-rule: #f1eadd45;
+  --subtitle-shadow: 0 1px 3px #232320,0 2px 9px #232320a8;
+  color: var(--reading-light);
+  font-family: var(--reading-ui);
 }
-@media(max-width:600px){
-  .novel .novel-caption{top:max(18px,env(safe-area-inset-top));left:5%;max-width:90%;font-size:12px;padding:9px 12px;letter-spacing:.07em}
-  .novel .novel-toolbar{top:70px;right:5%;gap:5px}
-  .novel .novel-toolbar button{min-height:34px;font-size:10px;padding:7px 10px}
-  .novel .dialogue-dock{width:94%;bottom:max(17px,env(safe-area-inset-bottom));max-height:calc(100% - 130px);padding:5px 5px 8px}
-  .novel .dialogue-bubble{padding:17px 20px 18px;border-radius:5px 23px 23px 23px}
-  .novel .dialogue-text{font-size:18px;line-height:2.05;min-height:2.05em}
-  .novel .dialogue-identity{padding:5px 12px 5px 6px;gap:8px}
-  .novel .speaker-avatar{width:28px;height:28px}
-  .novel #speaker-name{font-size:13px}
-  .novel .dialogue-foot{margin:6px 5px 0;gap:5px}
-  .novel .dialogue-foot>span{font-size:10px}
-  .novel #dialogue-next{font-size:11px;min-height:36px;padding-left:4px}
-  .novel .dialogue-choices{width:96%;gap:11px;margin-top:13px}
-  .novel .novel-choice{gap:10px;padding:15px 17px}
-  .novel .novel-choice>span{font-size:14px}
-  .novel .novel-choice small{font-size:11px}
-  .novel.is-narration .dialogue-bubble{padding:12px 13px 5px}
-  .novel.is-narration .dialogue-text{font-size:19px;line-height:2}
-  .novel.is-narration .dialogue-foot{margin:6px 13px 0}
-  .novel .dialogue-log{inset:12% 5%;padding:22px}
+.novel [hidden] { display: none !important; }
+.novel :is(button,select,[tabindex]):focus-visible { outline: 1px solid var(--reading-gold); outline-offset: -1px; }
+.novel .novel-scene-veil { position: absolute; inset: 0; z-index: 0; opacity: 0; pointer-events: none; }
+.novel .novel-character {
+  position: absolute; z-index: 1; pointer-events: none;
+  right: 8%; bottom: 0; height: 88%; max-width: 64%; width: auto;
+  object-fit: contain; object-position: bottom center;
+  filter: drop-shadow(0 9px 23px #211e192e);
 }
-@media(max-height:500px){
-  .novel .novel-caption{top:max(12px,env(safe-area-inset-top));left:3%;max-width:48%;font-size:11px;padding:7px 12px}
-  .novel .novel-toolbar{top:max(12px,env(safe-area-inset-top));right:3%}
-  .novel .novel-toolbar button{min-height:32px;padding:6px 10px;font-size:10px}
-  .novel .dialogue-dock{width:92%;bottom:max(8px,env(safe-area-inset-bottom));max-height:calc(100% - 74px)}
-  .novel .dialogue-bubble{padding:12px 20px}
-  .novel .dialogue-text,.novel.is-narration .dialogue-text{font-size:17px;line-height:1.85}
-  .novel .dialogue-identity{padding:4px 11px 4px 5px;margin-bottom:6px}
-  .novel .speaker-avatar{width:25px;height:25px}
-  .novel .dialogue-foot{margin-top:3px}
-  .novel .dialogue-choices{gap:9px;margin-top:8px}
-  .novel .novel-choice{padding:11px 17px}
-  .novel .dialogue-log{inset:7% 8%;padding:18px 24px}
+.novel-vignette {
+  position: absolute; z-index: 2; inset: auto 0 0;
+  height: max(26%,calc(var(--subtitle-height,0px) + 24px)); pointer-events: none;
+  background: linear-gradient(to top,#252220f5 0%,#2c2621db 29%,#2e28229c 57%,#2e282235 79%,transparent);
+  transition: height .29s ease-out,opacity .29s ease-out;
 }
-@media(prefers-reduced-motion:reduce){.novel .novel-choice{transition:none}.novel .novel-choice:hover{transform:none}}
+.novel.has-choices { --toolbar-bottom: min(calc(100% - 49px),max(16%,calc(var(--subtitle-height,0px) + var(--dock-bottom) + 5px))); }
+.novel.has-choices .novel-vignette { height: max(37%,240px,calc(var(--subtitle-height,0px) + 33px)); }
+.novel.is-ui-hidden .novel-vignette { opacity: 0; }
+
+.novel-header {
+  position: absolute; z-index: 5; inset: 0;
+  background: linear-gradient(to bottom,#25231f68,transparent 65px);
+  pointer-events: none;
+}
+.novel-header > * { pointer-events: auto; }
+.novel-caption {
+  position: absolute; top: max(11px,env(safe-area-inset-top)); left: var(--dock-left);
+  display: flex; align-items: baseline; gap: 8px;
+  max-width: calc(100% - var(--dock-left) - var(--dock-right)); padding: 5px 0;
+  color: var(--reading-muted); font: 400 12px/1.55 var(--reading-prose);
+  overflow-wrap: anywhere; text-shadow: var(--subtitle-shadow);
+}
+.novel-caption span:empty { display: none; }
+.novel-caption #line-counter {
+  color: var(--reading-muted);
+  font: 400 10px/1.4 var(--reading-ui);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.novel-toolbar {
+  position: absolute; right: var(--dock-right); bottom: var(--toolbar-bottom);
+  display: flex; align-items: center;
+}
+.novel-toolbar button {
+  display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+  min-height: 38px; min-width: 32px; padding: 3px 6px; position: relative;
+  border: 0; border-bottom: 1px solid transparent; background: transparent;
+  color: var(--reading-muted); font: 400 12px var(--reading-ui); opacity: .89;
+  white-space: nowrap; text-shadow: 0 1px 3px #201b16,0 0 6px #201b16;
+}
+.novel-toolbar svg { flex: none; width: 13px; height: 13px; filter: drop-shadow(0 1px 2px #171916); }
+.novel-toolbar button:is(:hover,:focus-visible,[aria-expanded=true],[aria-pressed=true]) {
+  color: #ffd9b6; border-bottom-color: currentColor; opacity: 1;
+}
+.dialogue-reading {
+  position: absolute; z-index: 6; bottom: min(calc(100% - 105px),calc(var(--toolbar-bottom) + 40px)); right: var(--dock-right);
+  width: min(254px,calc(100% - var(--dock-left) - var(--dock-right))); padding: 4px 12px;
+  max-height: calc(100% - 74px); overflow: auto; overscroll-behavior: contain;
+  border-top: 1px solid var(--campus-brick); background: #36332cfa; box-shadow: 0 9px 28px #211f1a4f;
+}
+.dialogue-reading :is(button,label) {
+  box-sizing: border-box; width: 100%; min-height: 44px;
+  display: flex; justify-content: space-between; align-items: center; gap: 8px;
+  padding: 3px; border: 0; background: none; color: var(--reading-light); text-align: left;
+  font: 500 13px/1.4 var(--reading-ui);
+}
+.dialogue-reading > :not(:last-child) { border-bottom: 1px solid var(--reading-rule); }
+.dialogue-reading button:hover { color: var(--reading-gold); }
+.dialogue-reading small { color: var(--reading-muted); }
+.dialogue-reading select {
+  min-height: 32px; padding: 3px 6px; border: 1px solid var(--reading-rule); border-radius: 0;
+  background: #403b33; color: var(--reading-light); font: 500 12px var(--reading-ui);
+}
+.novel #dialogue-show {
+  position: absolute; z-index: 5; right: var(--dock-right); bottom: var(--dock-bottom);
+  min-height: 42px; padding: 6px 11px; background: #252522ba; color: var(--reading-light);
+  border: 0; border-bottom: 1px solid var(--reading-gold); font: 500 12px var(--reading-ui);
+}
+
+.dialogue-dock {
+  position: absolute; z-index: 3; inset: auto var(--dock-right) var(--dock-bottom) var(--dock-left);
+  display: grid; align-items: end; gap: 12px; max-height: calc(100% - 69px - var(--dock-bottom));
+  padding: 3px 4px 4px; overflow: auto; overscroll-behavior: contain;
+  scrollbar-width: thin; scrollbar-color: #eadcc17c transparent; scroll-padding: 5px;
+}
+.novel .dialogue-box {
+  width: min(100%,760px); min-width: 0; padding: 0;
+  border: 0; border-radius: 0; background: transparent; box-shadow: none;
+}
+.dialogue-identity { display: flex; align-items: baseline; gap: 9px; min-height: 23px; margin-bottom: 6px; }
+.dialogue-speaker { display: flex; min-width: 0; align-items: center; gap: 8px; }
+.dialogue-identity #speaker-name {
+  color: var(--speaker-accent,#eed0ad);
+  font: 400 clamp(16px,1.54vw,22px)/1.4 var(--reading-prose); letter-spacing: .105em;
+  text-shadow: var(--subtitle-shadow);
+}
+.novel[data-dialogue-actor=teacher] { --speaker-accent: #e8c2a3; }
+.novel[data-dialogue-actor=linyao] { --speaker-accent: #eddbc3; }
+.novel:is([data-dialogue-actor=chenyu],[data-dialogue-actor=zhaocheng]) { --speaker-accent: #dce0ca; }
+.novel[data-dialogue-mode=spoken] .dialogue-speaker::before {
+  content: ""; flex: 0 0 1px; height: .86em; background: var(--campus-gold);
+}
+.dialogue-identity #dialogue-register { color: var(--reading-muted); font: 500 11px var(--reading-prose); }
+.dialogue-identity :is(#dialogue-register,#speaker-name):empty { display: none; }
+.novel:not([data-dialogue-mode=spoken]) .dialogue-identity:not(:has(#dialogue-register:not(:empty),#speaker-name:not(:empty))) { display: none; }
+.dialogue-bubble { display: grid; min-width: 0; }
+.dialogue-bubble > * {
+  grid-area: 1/1; min-width: 0; margin: 0; overflow-wrap: anywhere; white-space: pre-wrap;
+  font: 400 var(--reading-size)/1.75 var(--reading-ui);
+}
+.novel[data-dialogue-mode=spoken] .dialogue-bubble { padding-left: 9px; }
+.novel[data-dialogue-mode=spoken] .dialogue-bubble > * {
+  font-family: var(--reading-prose); font-weight: 400; letter-spacing: .055em;
+}
+.dialogue-measure { visibility: hidden; pointer-events: none; }
+.dialogue-text { color: var(--reading-light); cursor: pointer; text-shadow: var(--subtitle-shadow); }
+.dialogue-text[aria-disabled="true"] { cursor: default; }
+.dialogue-foot { display: flex; gap: 8px; align-items: center; justify-content: flex-end; min-height: 38px; }
+.dialogue-foot:has(> #dialogue-next[hidden]):has(> .dialogue-system[hidden]) { display: none; }
+.dialogue-system {
+  margin: 5px auto 0 0; padding-left: 9px; align-self: flex-start;
+  color: var(--reading-muted); border-left: 1px solid var(--campus-brick);
+  text-shadow: var(--subtitle-shadow); font: 400 12px/1.65 var(--reading-ui);
+}
+.novel #dialogue-next {
+  display: inline-flex; justify-content: center; align-items: center; gap: 6px;
+  min-width: 43px; min-height: 37px; padding: 3px 9px; flex: none;
+  border: 0; background: transparent; color: var(--reading-gold);
+}
+.dialogue-page-mark {
+  display: block; width: 0; height: 0;
+  border: solid transparent; border-width: 6px 4px 0; border-top-color: currentColor;
+}
+.is-typing .dialogue-page-mark { opacity: .5; }
+.novel #dialogue-next:hover { color: var(--reading-light); }
+.novel:not(.has-choices) #dialogue-next { position: absolute; right: 4px; bottom: 4px; }
+.novel #dialogue-next:focus-visible { outline: 0; border-bottom: 1px solid var(--reading-gold); color: var(--reading-light); }
+
+.novel[data-dialogue-mode=narration] .dialogue-box { width: min(100%,650px); }
+.novel[data-dialogue-mode=narration] .dialogue-bubble > * {
+  font: 400 clamp(16px,1.5vw,21px)/1.85 var(--reading-ui);
+  color: #f1e9d9;
+}
+.novel:is([data-dialogue-mode=thought],[data-dialogue-mode=memory]) .dialogue-box { width: min(100%,620px); }
+.novel:is([data-dialogue-mode=thought],[data-dialogue-mode=memory]) .dialogue-bubble > * {
+  font: 500 clamp(17px,1.7vw,23px)/1.85 var(--reading-prose); letter-spacing: .061em;
+}
+.novel[data-dialogue-mode=thought]:not(.has-choices) .dialogue-box { justify-self: center; text-align: center; }
+.novel[data-dialogue-mode=memory] .dialogue-bubble > * { color: #eee3d1; }
+.novel[data-dialogue-mode=system] .dialogue-box {
+  width: min(100%,570px); padding-left: 12px;
+  border-left: 1px solid var(--campus-brick);
+}
+.novel[data-dialogue-mode=system] .dialogue-bubble > * { font-size: clamp(15px,1.3vw,19px); }
+
+.dialogue-choices { min-width: 0; width: min(100%,540px); }
+.dialogue-choices h2 { margin: 0 0 3px; color: var(--reading-gold); font: 600 13px/1.5 var(--reading-prose); }
+.dialogue-choice-list { display: grid; border-top: 1px solid var(--reading-rule); }
+.novel-choice {
+  display: grid; grid-template-columns: 16px minmax(0,1fr); align-items: baseline; gap: 10px;
+  width: 100%; min-height: 44px; padding: 9px 8px 9px 7px; text-align: left;
+  border: 0; border-bottom: 1px solid var(--reading-rule); border-radius: 0; background: transparent;
+  color: var(--reading-light); opacity: .84;
+  font: 500 clamp(15px,1.5vw,18px)/1.58 var(--reading-ui); text-shadow: var(--subtitle-shadow);
+  transition: opacity .18s ease,color .18s ease;
+}
+.novel-choice .choice-index { color: var(--reading-gold); font: 400 11px/1.2 var(--reading-ui); text-align: center; font-variant-numeric: tabular-nums; }
+.novel-choice .choice-copy { min-width: 0; overflow-wrap: anywhere; transition: transform .18s ease; }
+.novel-choice small { display: block; margin-top: 2px; color: var(--reading-muted); font: 400 11px/1.57 var(--reading-ui); }
+.novel-choice:is(:hover,:focus-visible,.is-committed) { box-shadow: inset 1px 0 var(--reading-gold); opacity: 1; color: #ffe0bf; }
+.novel-choice:is(:hover,:focus-visible,.is-committed) .choice-copy { transform: translateX(3px); }
+@media(min-width:920px), (min-width:720px) and (max-height:500px) {
+  .novel.has-choices .dialogue-dock { grid-template-columns: minmax(0,1.04fr) minmax(260px,.92fr); gap: clamp(20px,6vw,105px); }
+  .novel.has-choices .dialogue-choices { justify-self: end; }
+}
+
+.dialogue-log {
+  position: absolute; z-index: 7; inset: max(19px,env(safe-area-inset-top)) var(--dock-right) max(19px,env(safe-area-inset-bottom)) auto;
+  display: flex; flex-direction: column; width: min(560px,calc(100% - var(--dock-left) - var(--dock-right)));
+  padding: 14px clamp(12px,3vw,26px);
+  background: #33302bf9; color: var(--reading-light); border-left: 1px solid var(--campus-brick);
+  box-shadow: 0 9px 25px #20201b60;
+}
+.dialogue-log header { display: flex; align-items: center; justify-content: space-between; gap: 8px 15px; border-bottom: 1px solid var(--reading-rule); }
+.dialogue-log h2 { margin: 0; font: 650 clamp(21px,3vw,27px)/1.4 var(--reading-prose); }
+.dialogue-log button {
+  min-height: 44px; padding: 6px 4px; border: 0; background: transparent; color: var(--reading-gold);
+  font: 500 12px var(--reading-ui); text-decoration: underline; text-underline-offset: 4px;
+}
+.log-lines { min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding-right: 7px; }
+.log-lines h3 { margin: 16px 0 5px; color: var(--reading-gold); font: 600 13px/1.5 var(--reading-prose); }
+.log-entry { display: grid; grid-template-columns: minmax(40px,66px) minmax(0,1fr); align-items: baseline; gap: 9px; padding: 8px 0; border-bottom: 1px solid var(--reading-rule); }
+.log-entry strong { color: var(--reading-muted); font: 600 12px/1.55 var(--reading-ui); overflow-wrap: anywhere; }
+.log-entry p { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; font: 400 15px/1.76 var(--reading-ui); }
+.log-entry:not([data-mode=spoken]) p { font-family: var(--reading-prose); font-weight: 500; }
+
+@media(prefers-reduced-motion:no-preference) {
+  .novel .dialogue-dock { animation: subtitles-in .35s ease-out both; }
+  .novel .dialogue-choices:not([hidden]) .novel-choice { animation: subtitles-in .24s ease-out calc(38ms * var(--choice-order,0)) backwards; }
+  .novel .dialogue-choices.is-leaving { animation: replies-out .15s ease-in both; }
+  @keyframes subtitles-in { from { opacity: 0; transform: translateY(3px); } }
+  @keyframes replies-out { to { opacity: 0; } }
+}
+@media(max-width:700px) and (orientation:portrait) {
+  .novel { --reading-edge: 17px; --reading-size: 17px; --dock-bottom: max(8px,env(safe-area-inset-bottom)); }
+  .novel-caption { top: max(7px,env(safe-area-inset-top)); font-size: 11px; }
+  .novel-toolbar { top: max(28px,calc(env(safe-area-inset-top) + 21px)); bottom: auto; }
+  .novel-toolbar button { min-height: 34px; }
+  .dialogue-reading { top: max(72px,calc(env(safe-area-inset-top) + 65px)); bottom: auto; }
+  .novel .novel-character { right: -5%; bottom: 12%; height: 72%; max-width: 104%; }
+  .novel.has-choices .novel-vignette { height: max(55%,315px,calc(var(--subtitle-height,0px) + 25px)); }
+  .dialogue-dock { max-height: calc(100% - 88px - var(--dock-bottom)); gap: 9px; }
+}
+@media(max-width:365px) {
+  .novel-toolbar button { padding-inline: 5px; font-size: 10px; }
+}
+@media(max-height:500px) and (orientation:landscape) {
+  .novel { --reading-edge: 22px; --reading-size: 16px; --dock-bottom: max(7px,env(safe-area-inset-bottom)); }
+  .novel-caption { top: max(4px,env(safe-area-inset-top)); }
+  .dialogue-dock { max-height: calc(100% - 50px - var(--dock-bottom)); }
+  .novel .novel-character { right: 5%; bottom: 0; height: 90%; }
+  .novel-vignette { min-height: 120px; }
+  .novel.has-choices .novel-vignette { height: max(56%,calc(var(--subtitle-height,0px) + 25px)); }
+  .novel-choice { min-height: 37px; padding-block: 6px; }
+}
+@media(prefers-reduced-motion:reduce) {
+  .novel :is(.novel-vignette,.novel-choice,.choice-copy) { transition: none; }
+  .novel-choice:is(:hover,:focus-visible,.is-committed) .choice-copy { transform: none; }
+}

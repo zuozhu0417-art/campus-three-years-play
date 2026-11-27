@@ -1,7 +1,7 @@
 /* Second-year opening. Additive graph: preserve the completed first year. */
-(() => {
+window.CampusYearTwo = (() => {
   'use strict';
-  const C=window.CAMPUS_CONTENT,Y=window.CampusYearOne,F=window.CampusCanteen;
+  const C=window.CAMPUS_CONTENT,Y=window.CampusYearOne;
   const row=(who,text,mood)=>[who,text,mood],N=t=>row('narrator',t),U=t=>row('you',t),Q=t=>row('zhouyan',t),M=t=>row('mother',t),D=t=>row('father',t),Z=t=>row('zhaocheng',t),L=t=>row('linyao',t);
   const choice=(key,text,after,flags={},effects={})=>({key,text,after,flags,effects});
   const event=(id,title,lines,choices,extra={})=>({id,title,lines,choices,cost:12,category:'friend',...extra});
@@ -31,7 +31,10 @@
     }
     if(id==='friend'){
       const entries={21:['隔壁班 · 先敲一下门',[Z('以后找我先在门口叫一声。别冲进去坐别人椅子，我这边也换同桌了。'),U('那球场还照旧？'),Z('地方照旧，时间得再问。')]],22:['放学 · 拍摄表换了颜色',[Z('两个班课表不一样。我把能用相机的日子涂了颜色。'),U('我家这周也得看排班。'),Z('那先别报一整月。周末能来一次就算一次。')]],23:['片子 · 今天只看一小段',[Z(f.recorded?'上次你补录那段还在，我没换署名。':'这段是我和阿哲补的。你先看声音会不会太响。'),U('阿哲呢？'),Z('去还工具了。一会儿他自己来拿机子。')]]};
-      const [title,lines]=entries[w];return event(id,title,lines,[choice('talk','说清本周有空的时间，听他的新安排',[Z('记下了。真有事再确认，不算你已经接了拍摄。')],{['friend'+w]:true}),choice('listen','今天只听近况，不接新任务',[Z('行。下次见面也不用非得有事。')],{['friendListen'+w]:true})]);
+      const [title,lines]=entries[w];
+      const flag=w===21?window.CampusDaybook?.classFlagEcho(S):'';
+      if(flag)lines.push(Z(flag));
+      return event(id,title,lines,[choice('talk','说清本周有空的时间，听他的新安排',[Z('记下了。真有事再确认，不算你已经接了拍摄。')],{['friend'+w]:true}),choice('listen','今天只听近况，不接新任务',[Z('行。下次见面也不用非得有事。')],{['friendListen'+w]:true})]);
     }
     if(id==='girl'){
       const entries={21:['楼梯口 · 没认错教室',[L('刚才走到旧教室门口，差点又进去。你呢？'),U('我看了两次门牌。'),L(cl?'以后找我，先发一句。我也会来找你的。':'午饭想一起吃的话，群里先问一声。')]],22:['画本 · 新班的窗户',[L('这边的窗户朝另一面，下午光全落在桌角。我画了三遍，三遍都不像。'),U('这回没撕？'),L('没撕。先让它难看几天。')]],23:['放假前 · 她也有自己的安排',[L('这次假期我要先去画室，周日才有半天空。'),U('那不直接把你算进全天安排。'),L(cl?'嗯。想见你也得把自己的事情做完。':'对。我们把时间说准一点就好。')]]};
@@ -44,29 +47,24 @@
     return null;
   }
   Y.cg.newClass={scene:'year-newclass-v15',title:'名单贴在另一扇门上',text:'先看清门牌。\n新同桌把书往里挪了一点。',duration:5};
-  const oldWeekday=Y.weekday;Y.weekday=(S,id)=>S.week>=21?weekday(S,id):oldWeekday(S,id);
-  const oldScene=F.scene;F.scene=(S,id)=>{
-    if(S.week<21||id==='pursuer-canteen')return oldScene(S,id);
+  function canteen(S,id){
+    if(S.week<21||!['girl-canteen','friend-canteen'].includes(id))return null;
     const girl=id==='girl-canteen',who=girl?'linyao':'zhaocheng';
     const rows=girl?{
       21:['从两个门口走来','我刚下课。你们那边是不是拖了一会儿？','先吃，别等汤凉了才开始。'],22:['新班的名字','新班有个人名字和我只差一个字。今天又替人答了到。','你别笑，下次可能就轮到你。'],23:['假期前的饭','画室让我带一张没画好的去。书包快塞不下了。','那我就带这张，不临时重画一幅装作没问题。']
     }:{21:['餐桌不用按班坐','分了班也能坐这儿。我刚才还给自己找新班牌子。','行，下次谁先到先问人齐没齐。'],22:['打包袋先收好','我妈让我顺路带个包子回去。别让我吃着吃着忘了。','谢谢，袋子放书包外面，不压在镜头上。'],23:['今天不拍吃饭','阿哲刚把机子拿走了。今天我们不用护着它吃饭。','对，汤碗终于能往中间放了。']} ;
     const [title,text,after]=rows[S.week];return event(id,'食堂 · '+title,[row(who,text),U(girl?'那你先把餐盘放稳。':'先吃两口再讲。')],[choice('talk',girl?'听她说完，也讲自己的近况':'接着聊这顿饭里的小事',[row(who,after)],{[id+S.week]:true}),choice('quiet','先安静吃一会儿，再各自回班',[row(who,'好，我也正饿着。下次见。')],{[id+'Quiet'+S.week]:true})],{cost:8,effects:girl&&Y.sweet(S)?{warm:2}:{friend:2}});
-  };
-  const oldWeekend=Y.weekend;Y.weekend=S=>{
-    if(S.week<21)return oldWeekend(S);
+  }
+  function weekend(S){
     const w=S.week,f=S.year.flags;
     const make=(id,title,lines,choices,extra={})=>({id,title,lines:Y.lines({id,title},lines),choices:choices.map(c=>({...c,entry:`你完成了「${title}」。${c.after.at(-1)[1]}`})),tag:'本周故事',day:0,cost:1,energy:-12,money:0,effects:{family:2},scene:'home',desc:'占用真实周末时段；可以留给别的安排。',...extra});
     if(w===21)return [make('map21','新同桌：交换一页错题',[Q(f.zhouMet?'这次只看各自真正不会的那一题。':'我是周砚。上课来不及说完的题，要不要一起看看？')],[choice('compare','留一段，一人讲一道题再收回本子',[Q('你的这道我也算错了。先别翻答案，我们重来。')],{zhouMet:true,zhouWeekend:true})],{scene:'classroom',effects:{study:3}}),make('meet21','旧同学：先问过时间的一次碰面',[Z('周日早上我和阿哲去球场。林遥说她下午画画，来不了。')],[choice('meet','去见有空的朋友，不替缺席者补经历',[N('阿哲迟到了几分钟，手里提着三瓶水。你们没拍集体照，先分了水。')],{oldFriends21:true})],{day:1,scene:'track',effects:{friend:3}})];
     if(w===22)return [make('dinner22','自己安排晚饭：也留出妈妈那一份',[N('你先看米饭够不够，再问妈妈今天几点回来。她回了一条语音，说别多留，自己在单位已经吃过。')],[choice('cook','只做需要的份数，把自己的饭吃好',[M('我到家了。碗先放那儿，明早谁先起谁洗。'),N('你在排班表边记了一笔：下次先问，不用猜。')],{dinner22:true})],{effects:{family:3},energy:6}),make('walk22','林遥：只走一段回家路',[L('我周日下午去买纸，回程这段路有空。要不要走到路口？')],[choice('walk','按说好的时间同行，到路口各自回家',[L(Y.sweet(S)?'到家给我说一声。今天没有聊完的，下次再讲。':'我往这边了。下次带新画给你看。')],{walk22:true})],{day:1,scene:'track',effects:Y.sweet(S)?{warm:3}:{friend:3}})];
     return [make('call23','父亲：这次不用赶着挂电话',[D(f.family23?'说好的这个点。吃完了，听得清。':'我刚吃完，现在能讲一会儿。你那边方便吗？'),U('方便。你那边锅盖怎么一直响？'),D('室友洗锅呢。我们轮着做饭，他今天多放了半勺盐。')],[choice('daily','问宿舍、公交和晚饭，也讲自己的新班',[D('公交倒不难坐，下车还得走一段。附近那家面馆我试过了。'),U(f.zhouCompared?'我和新同桌比较过解法，有些题我的办法也挺好用。':'新班有些名字我还没记全，课间走错过一次门。'),D('那挺好。我这边先把路认熟。你下次也讲讲学校之外的。')],{fatherCall23:true,callTopic23:'daily'}),choice('school','讲自己的学习和不适应，请他听完',[U('不是要你现在帮我解决。我想把这几天的事讲完。'),D('你讲。我把门关上，刚才没听清那句，你再说一遍。')],{fatherCall23:true,callTopic23:'school'})]),make('reschedule23','周日通话：留出另一段时间',[D('这周还没好好说过话。今天这段行不行？我把手机充好了。')],[choice('call','按改约的时间接通，聊一会儿各自的日常',[D('行，今天不赶。我先给你说那家面馆在哪儿。')],{fatherCall23:true,callTopic23:'rescheduled'})],{day:1,gate:f.fatherCall23?'本周已经完整通话，可把这一段留给别的事':''})];
-  };
-  const oldNormalize=Y.normalize;Y.normalize=(v,S)=>{const y=oldNormalize(v,S);y.settled=Array.isArray(v?.settled)?[...new Set(v.settled.filter(x=>Number.isInteger(x)&&x>=7&&x<=23))]:[];return y;};
-  const oldSettle=Y.settle;Y.settle=S=>{
-    if(S.week<21)return oldSettle(S);
-    if(S.year.settled.includes(S.week))return [];
-    S.year.settled.push(S.week);
+  }
+  function settlementNotes(S){
     if(S.week===23)return [S.year.flags.fatherCall23?'你们实际接通了那次电话。父亲的工作没有因此结束，下次联系也需要再问时间。':'这周没有完成那段通话。父亲发来一张晚饭照片，没接通的话没有写成已经聊过。'];
     return [];
-  };
+  }
+  return {weekday,canteen,weekend,settlementNotes};
 })();

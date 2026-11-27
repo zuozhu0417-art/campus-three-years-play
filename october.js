@@ -21,7 +21,7 @@ window.CampusOctober = (() => {
     C.familyLines.push('妈妈把洗好的校服递给你。\n「换座位了？新地方能看清黑板吗？」','「运动会哪天？」\n妈妈把保温杯放在桌边。「那天早上早点叫你？」');
   };
   function arrival(S){
-    return [line('oct.arrive.1','narrator',`你原来坐在第 ${Math.floor(S.october.exam.oldSeat/6)+1} 排。现在抱着书，站到了第 ${Math.floor(S.seat/6)+1} 排旁边。`),
+    return [line('oct.arrive.1','narrator',`你原来坐在第 ${Math.floor(S.october.exam.oldSeat/6)+1} 排。现在抱着书，站到了第 ${Math.floor(S.october.exam.newSeat/6)+1} 排旁边。`),
       line('oct.arrive.2','zhaocheng',S.promiseKept?'班旗那张合照还在吧？别夹卷子里一块儿交了。':S.promise==='yes'?'这次班旗我收好了。运动会还要拿出来。':'运动会又有活了。不过先不急，等你放好书再说。'),
       line('oct.arrive.3','narrator',S.warm>0?'你把书摞到桌角。林遥从过道另一边走来，拿着那本你见过的课堂笔记。':'你把书摞到桌角。林遥从过道另一边走来，把一张新课表放在桌上。'),
       line('oct.arrive.4','linyao',S.noteKept?'上次那份笔记我夹在里面了。这里不懂的话，下课再问。':S.warm>0?'这个月的课表在最后一页。调座位时别把书落下。':'老师让我发的。你看看，周四那节课换了。'),
@@ -47,7 +47,7 @@ window.CampusOctober = (() => {
     return [line('oct.poster.1','narrator','林遥试了两次，海报的纸角还是翘起来。'),line('oct.poster.2','linyao','帮我按一会儿这边？不是整张画，就剩这条线了。'),line('oct.poster.3','you','这只是什么？'),line('oct.poster.4','linyao','鸟。看不出来吗？'),line('oct.poster.5','you','有点像被风吹翻的饭勺。','smile'),line('oct.poster.6','linyao','那你先别动，饭勺还有一条腿没画。','smile'),line('oct.poster.7','narrator','她低头添了两笔，自己先笑出了声。你按住的纸角，在她抬头时轻轻动了一下。')];
   }
   function posterAfter(S){
-    return S.october.mode==='closer'?[
+    return window.CampusYearOne.sweet(S)?[
       line('oct.poster.c1','linyao','好了，可以松手了。','smile'),line('oct.poster.c2','you','下回还画这个吗？'),line('oct.poster.c3','linyao','你不是说像饭勺吗，还想看？','smile'),line('oct.poster.c4','narrator','她把画着第一版小鸟的边角纸撕下来，折好递给你。'),line('oct.poster.c5','linyao','这个给你。别给赵程看，他会笑一星期。'),line('oct.poster.c6','you','那我先收着。','smile')
     ]:[line('oct.poster.f1','linyao','谢了。等颜料干了，再让赵程拿去贴。','smile'),line('oct.poster.f2','you','那只鸟留着吧，挺精神的。'),line('oct.poster.f3','narrator','她在草稿背面写下要补的颜色。你帮忙收了胶带，各自去做下一个安排。')];
   }
@@ -59,7 +59,7 @@ window.CampusOctober = (() => {
   }
   function milkAfter(S,yes){
     if(!yes)return [line('oct.milk.no1','you','今天不喝。一起坐会儿就好。'),line('oct.milk.no2','linyao','好，我放包里，下午喝。','smile'),line('oct.milk.no3','narrator','她把牛奶收起来。你们接着说起刚才打饭时，谁的汤勺掉进了锅里。')];
-    return S.october.mode==='closer'?[
+    return window.CampusYearOne.sweet(S)?[
       line('oct.milk.c1','you','多少钱？我把这盒的转给你。'),line('oct.milk.c2','linyao','不用。下次你买。'),line('oct.milk.c3','you','那下次也坐这儿？'),line('oct.milk.c4','linyao','嗯。我先来就占两个位置。','smile'),line('oct.milk.c5','narrator','你把吸管扎进去，没扎准。她忍了一下，还是笑了。'),line('oct.milk.c6','you','这个不算。你别记。','smile'),line('oct.milk.c7','linyao','已经记住了。','smile')
     ]:[line('oct.milk.f1','you','谢谢，下次我带。'),line('oct.milk.f2','linyao','好。记得给赵程也带一个，他刚去还相机了。','smile'),line('oct.milk.f3','narrator','你们喝完牛奶，轮流去还餐盘。下节课快开始了。')];
   }

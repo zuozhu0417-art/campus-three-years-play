@@ -1,0 +1,45 @@
+/* Shared title, narration and notebook typography. The supplied fonts contain the game text. */
+@font-face {
+  font-family: "Noto Sans SC";
+  src: url("assets/fonts/NotoSansSC-campus.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Noto Sans SC";
+  src: url("assets/fonts/NotoSansSC-campus-bold.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 600 750;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Noto Serif SC";
+  src: url("assets/fonts/NotoSerifSC-campus-regular.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Noto Serif SC";
+  src: url("assets/fonts/NotoSerifSC-campus.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 500 750;
+  font-display: swap;
+}
+:root {
+  --campus-ui: "Noto Sans SC", "Microsoft YaHei", "PingFang SC", system-ui, sans-serif;
+  --campus-reading: "Noto Serif SC", "Songti SC", "SimSun", serif;
+  --campus-numeric: var(--campus-ui);
+  --campus-paper: #F1EADD;
+  --campus-ink: #252C29;
+  --campus-taupe: #887B6A;
+  --campus-brick: #B77A55;
+  --campus-green: #59675F;
+  --campus-light: #fff7e8;
+  --campus-muted: #62584a;
+  --campus-night: #252C29;
+  --campus-mint: #e7e4d9;
+  --campus-gold: #efcbae;
+  --campus-line: #887b6a55;
+}
