@@ -5,24 +5,25 @@
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#252C29">
   <title>校园三年 · 风经过座位</title>
-  <link rel="stylesheet" href="campus-palette.css?v=stage-3-public">
-  <link rel="stylesheet" href="style.css"><link rel="stylesheet" href="experience.css?v=stage-3-public"><link rel="stylesheet" href="identity.css?v=stage-3-public">
+  <link rel="stylesheet" href="campus-palette.css?v=vn-2">
+  <link rel="stylesheet" href="style.css"><link rel="stylesheet" href="experience.css?v=film-1"><link rel="stylesheet" href="identity.css?v=film-1">
   <link rel="stylesheet" href="opening.css?v=10-voiced">
   <link rel="stylesheet" href="prelude.css?v=20-letters">
   <link rel="stylesheet" href="weekend.css?v=11-weekends">
-  <link rel="stylesheet" href="menu.css?v=stage-3-public">
-<link rel="stylesheet" href="growth.css?v=stage-3-public">
+  <link rel="stylesheet" href="menu.css?v=ui-1">
+<link rel="stylesheet" href="growth.css?v=ui-1">
 <link rel="stylesheet" href="ambient.css?v=22-scenes">
 <link rel="stylesheet" href="holiday.css?v=23-break">
 <link rel="stylesheet" href="emotions.css?v=24-emotions">
-<link rel="stylesheet" href="dialogue.css?v=stage-3-public">
-<link rel="stylesheet" href="campus-theme.css?v=stage-3-public">
-<link rel="stylesheet" href="campus-ui.css?v=stage-3-public">
-<link rel="stylesheet" href="title-classroom.css?v=stage-3-public">
-<link rel="stylesheet" href="campus-panels.css?v=stage-3-public">
-<link rel="stylesheet" href="prologue.css?v=stage-3-public">
-<link rel="stylesheet" href="mobile-landscape.css?v=stage-3-public">
-<link rel="stylesheet" href="campus-stage3.css?v=stage-3-public">
+<link rel="stylesheet" href="dialogue.css?v=vn-2">
+<link rel="stylesheet" href="campus-theme.css?v=film-1">
+<link rel="stylesheet" href="campus-ui.css?v=weekday-1">
+<link rel="stylesheet" href="title-classroom.css?v=vn-2">
+<link rel="stylesheet" href="campus-panels.css?v=vn-1">
+<link rel="stylesheet" href="prologue.css?v=stage-4">
+<link rel="stylesheet" href="mobile-landscape.css?v=1">
+<link rel="stylesheet" href="campus-stage3.css?v=stage-4">
+<link rel="stylesheet" href="exam-pilot.css?v=w04-sample">
 </head>
 <body>
 <main id="game" class="at-title" aria-label="校园三年">
@@ -38,6 +39,7 @@
         <h1 class="title-wordmark">校园三年</h1>
         <p>高一 · 九月 · 新的开始</p>
       </header>
+      <div id="startup-error" role="alert" hidden><p>游戏文件没有加载完整。重新载入后，可继续原来的进度。</p><button id="startup-reload" type="button">重新载入游戏</button></div>
       <nav class="title-navigation" aria-label="主菜单">
         <button id="new-game"><strong>新的开始</strong></button>
         <button id="continue-game" disabled><strong>继续游戏</strong><small>暂无存档</small></button>
@@ -102,38 +104,40 @@
   </div>
 </dialog>
 <script src="content.js?v=4-sweet"></script>
-<script src="first-year-life.js?v=stage-3-public"></script>
-<script src="october.js?v=stage-3-public"></script>
-<script src="year-one.js?v=stage-3-public"></script>
-<script src="canteen.js?v=stage-3-public"></script>
-<script src="year-two.js?v=stage-3-public"></script>
+<script src="first-year-life.js?v=stage-4"></script>
+<script src="october.js?v=stage-4"></script>
+<script src="year-one.js?v=stage-4"></script>
+<script src="canteen.js?v=stage-4"></script>
+<script src="year-two.js?v=stage-4"></script>
 <script src="emotions.js?v=26-natural-turn"></script>
 <script src="situations.js?v=26-natural-turn"></script>
 <script src="characters.js?v=26-natural-turn"></script>
 <script src="sfx.js?v=11-weekends"></script>
-<script src="dialogue-view.js?v=stage-3-public"></script>
-<script src="experience.js?v=stage-3-public"></script>
-<script src="balance.js?v=stage-3-public"></script>
-<script src="weekend.js?v=stage-3-public"></script>
-<script src="growth.js?v=stage-3-public"></script>
-<script src="music.js?v=stage-3-public"></script>
+<script src="dialogue-view.js?v=stage-4"></script>
+<script src="experience.js?v=w04-sample"></script>
+<script src="balance.js?v=weekday-1"></script>
+<script src="weekend.js?v=stage-4"></script>
+<script src="growth.js?v=stage-2"></script>
+<script src="music.js?v=runtime-1"></script>
 <script src="reader.js?v=20-letters"></script>
-<script src="canteen-relationship.js?v=stage-3-public"></script>
-<script src="prototypes/friday/scene-runtime.js?v=stage-3-public"></script>
-<script src="prototypes/friday/room-motion.js?v=stage-3-public"></script>
-<script src="campus-local-motion.js?v=stage-3-public"></script>
-<script src="ambient.js?v=stage-3-public"></script>
-<script src="holiday.js?v=stage-3-public"></script>
-<script src="campus-weekdays.js?v=stage-3-public"></script>
-<script src="campus-daybook.js?v=stage-3-public"></script>
-<script src="campus-ui-effects.js?v=stage-3-public"></script>
-<script src="prologue-story.js?v=stage-3-public"></script>
-<script src="prologue.js?v=stage-3-public"></script>
-<script src="campus-save.js?v=stage-3-public"></script>
-<script src="game.js?v=stage-3-public"></script>
+<script src="canteen-relationship.js?v=stage-2"></script>
+<script src="prototypes/friday/scene-runtime.js?v=stage-2"></script>
+<script src="prototypes/friday/room-motion.js?v=visual-1"></script>
+<script src="campus-local-motion.js?v=runtime-1"></script>
+<script src="ambient.js?v=runtime-1"></script>
+<script src="holiday.js?v=year-one-life"></script>
+<script src="campus-weekdays.js?v=stage-4"></script>
+<script src="campus-daybook.js?v=stage-4"></script>
+<script src="campus-ui-effects.js?v=vn-1"></script>
+<script src="campus-save.js?v=stage-4"></script>
+<script src="morning-checkpoint.js?v=stage-4"></script>
+<script src="prologue-story.js?v=stage-4"></script>
+<script src="prologue.js?v=stage-4"></script>
+<script src="exam-pilot.js?v=w04-sample"></script>
+<script src="game.js?v=w04-sample"></script>
 <script src="opening-film.js?v=5-opening"></script>
-<script src="opening.js?v=stage-3-public"></script>
-<script src="mobile-landscape.js?v=stage-3-public"></script>
-<script src="title-classroom.js?v=stage-3-public"></script>
+<script src="opening.js?v=runtime-1"></script>
+<script src="mobile-landscape.js?v=1"></script>
+<script src="title-classroom.js?v=landscape"></script>
 </body>
 </html>

@@ -163,7 +163,7 @@ window.CampusSave=(()=>{
     function write(state,{backup=null}={}){
       try{
         const storage=window.localStorage;
-        if(storage.getItem(KEY)!==primary)return {ok:false,notice:'另一个窗口更新了进度。请先导出本局，再刷新选择要继续的记录。'};
+        if(storage.getItem(KEY)!==primary)return {ok:false,reason:'conflict',notice:'另一个窗口更新了进度。请先导出本局，再刷新选择要继续的记录。'};
         const raw=JSON.stringify(state);
         const backedUp=backup!==null&&primary!==null;
         if(primary!==null){

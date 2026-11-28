@@ -195,4 +195,42 @@
   .morning-copy p { font-size: 16px; }
   .morning button { min-height: 36px; }
 }
+.morning[data-morning-scene=seating] .morning-dock {
+  width: min(700px,calc(100% - 2 * var(--morning-edge)));
+  right: auto;
+  overflow: visible;
+}
+.morning-seat-chart {
+  display: grid; grid-template-columns: minmax(0,1.6fr) minmax(145px,1fr); gap: 14px 24px;
+  width: 100%; padding: clamp(9px,2vw,20px);
+  background: #241e18ed; border-block: 1px solid #ab89716b;
+}
+.morning-seat-map { min-width: 0; }
+.morning-seat-map > p { margin: 0 0 5px; text-align: center; color: #ebd7bd; font-size: 12px; }
+.morning-seat-map > p small { display: none; }
+@media (max-height:720px), (orientation:portrait) {
+  .morning-seat-map > p small { display: inline; font-size: 11px; }
+}
+.morning-seat-grid {
+  max-height: min(392px,52dvh); overflow-y: auto; scrollbar-width: thin; overscroll-behavior: contain;
+  display: grid; grid-template-columns: repeat(6,minmax(0,1fr)); gap: 4px;
+}
+.morning .morning-seat-grid button {
+  min-height: 44px; padding: 3px; border: 1px solid #e3bf9554; font-size: 12px; outline-offset: -2px;
+}
+.morning .morning-seat-grid button[aria-pressed=true] { border-color: #f1d2ab; background: #795339; color: #fff2db; }
+.morning-seat-summary { display: flex; flex-direction: column; align-items: start; justify-content: end; gap: 5px; }
+.morning-seat-summary strong { color: #ffebcc; font: 600 15px/1.4 var(--campus-reading); }
+.morning-seat-summary p { margin: 0; font-size: 13px; line-height: 1.5; }
+.morning .morning-seat-summary .morning-next { margin-left: 0; min-height: 44px; text-align: left; }
+@media(max-height:460px) {
+  .morning-seat-grid { max-height: 42dvh; }
+  .morning[data-morning-scene=seating] .morning-copy p { margin-bottom: 5px; font-size: 14px; }
+}
+@media(orientation:portrait) and (max-width:540px) {
+  .morning-seat-chart { grid-template-columns: 1fr; gap: 7px; }
+  .morning-seat-grid { max-height: min(236px,35dvh); }
+  .morning-seat-summary { gap: 2px; }
+}
+
 @media(prefers-reduced-motion:reduce) { .morning-handoff :is(.topbar,.player-rail,.scene-actions,.bottom-bar) { animation: none; } }

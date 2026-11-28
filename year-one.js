@@ -255,4 +255,4 @@ window.CampusYearOne = (() => {
   }
   return {weeks,cg,fresh,normalize,extend,weekday,weekend,bonus,visitor,sweet,lines,available,paperAccess,apply,settle,recap};
 })();
-window.CampusYearOne.extend(window.CAMPUS_CONTENT);
+if(window.CAMPUS_CONTENT)window.CampusYearOne.extend(window.CAMPUS_CONTENT);

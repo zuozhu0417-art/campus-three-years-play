@@ -13,7 +13,7 @@ window.CampusExperience = (() => {
     if(current)throw Error('An experience is already open');
     const previous=document.activeElement,el=document.createElement('section');
     el.className='experience '+kind;el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');
-    el.setAttribute('aria-label',kind==='novel'?'校园对话':kind==='cg'?'校园短片':'校园小游戏');
+    el.setAttribute('aria-label',kind==='novel'?'校园对话':kind==='cg'?'校园短片':kind==='campus-object-scene'?'校园现场':'校园小游戏');
     el.innerHTML=html;root.append(el);document.getElementById('game').classList.add('experience-active');document.getElementById('toast').hidden=true;
     const underneath=[...root.children].filter(x=>x!==el).map(x=>[x,x.inert]);underneath.forEach(([x])=>x.inert=true);
     const play=document.getElementById('play-screen'),oldInert=play.inert;play.inert=true;const title=document.getElementById('title-screen'),oldTitleInert=title.inert;title.inert=true;
@@ -30,7 +30,7 @@ window.CampusExperience = (() => {
   document.addEventListener('keydown',e=>{
     if(!current)return;
     if(e.key==='Tab'){
-      const items=[...current.el.querySelectorAll('button:not(:disabled),select,[tabindex="0"]')].filter(x=>x.getClientRects().length&&!x.closest('[inert]'));
+      const items=[...current.el.querySelectorAll('button:not(:disabled),select,summary,[tabindex="0"]')].filter(x=>x.tabIndex>=0&&x.getClientRects().length&&!x.closest('[inert]'));
       if(!items.length){e.preventDefault();return;}
       const index=items.indexOf(document.activeElement);
       if(e.shiftKey&&(index<=0)){e.preventDefault();items.at(-1).focus();}
@@ -51,7 +51,7 @@ window.CampusExperience = (() => {
   }catch{}
   const textSegmenter=typeof Intl.Segmenter==='function'?new Intl.Segmenter('zh-CN',{granularity:'grapheme'}):null;
 
-  function dialogue({lines,choices=[],title='',detail='',scene=null,historyLog=history,cinematic=false,onLeave=null},done){
+  function dialogue({lines,choices=[],title='',detail='',scene=null,historyLog=history,cinematic=false,onLeave=null,choiceRules=[]},done){
     lines=lines.map((line,i)=>characters.enrich(line,i));
     if(!lines.length){done?.();return;}
     const reduced=matchMedia('(prefers-reduced-motion: reduce)');
@@ -67,6 +67,13 @@ window.CampusExperience = (() => {
     s.clean.push(()=>subtitleSize.disconnect());
     const printed=document.createTextNode('');text.append(printed);
     const reading=$('#dialogue-reading'),log=$('.dialogue-log'),choicesBox=$('#dialogue-choices');
+    if(choiceRules.length){
+      const rules=$('#dialogue-choice-rules');
+      rules.hidden=false;
+      rules.querySelector('ul').replaceChildren(...choiceRules.map(text=>{
+        const row=document.createElement('li');row.textContent=text;return row;
+      }));
+    }
     const header=$('.novel-header'),settings=$('#dialogue-settings'),speed=$('#dialogue-speed'),auto=$('#dialogue-auto');
     if(onLeave){
       const leave=document.createElement('button');
@@ -324,6 +331,19 @@ window.CampusExperience = (() => {
     });
     setScene(scene);paint();
   }
+  function objectScene({image,title,copy,items},done){
+    const buttons=items.map((item,i)=>`<button type="button" data-object="${escape(item.id)}" ${i===0?'data-start-focus':''}>${escape(item.label)}</button>`).join('');
+    const hotspots=items.filter(item=>Number.isFinite(item.x)&&Number.isFinite(item.y)).map(item=>
+      `<button type="button" class="campus-prop-marker" tabindex="-1" data-object="${escape(item.id)}"
+        style="--prop-x:${item.x}%;--prop-y:${item.y}%" aria-label="${escape(item.label)}"><i aria-hidden="true"></i><span>${escape(item.label)}</span></button>`).join('');
+    const s=mount('campus-object-scene',`<div class="campus-prop-frame"><img src="assets/${escape(image)}" alt="">${hotspots}</div>
+      <header class="campus-prop-heading"><h2>${escape(title)}</h2><button type="button" data-object="leave">暂时离开</button></header>
+      <section class="campus-prop-caption"><p>${escape(copy)}</p><div class="campus-prop-actions">${buttons}</div></section>`,
+      id=>done(id));
+    s.el.classList.toggle('still',!motionOn);
+    s.el.querySelectorAll('button[data-object]').forEach(button=>button.onclick=()=>s.finish(button.dataset.object));
+    s.key=event=>{if(event.key==='Escape'&&!event.repeat){event.preventDefault();s.finish('leave');}};
+  }
   function cg({scene='classroom',title,text,duration=5,period='九月'},done){
     const s=mount('cg',`<div class="cg-image" style="background-image:url('assets/${escape(scene)}.jpg');--cg-duration:${duration}s"></div><div class="cg-rays"></div><div class="cg-dust">${Array.from({length:12},(_,i)=>`<i style="--n:${i}"></i>`).join('')}</div><div class="cg-letterbox top"></div><div class="cg-letterbox bottom"></div><div class="cg-caption"><small>${escape(period)} · ${escape(title)}</small><p>${escape(text)}</p></div><button id="cg-skip">跳过短片 / 空格</button><div class="cg-progress"><i></i></div>`,done);
     let time=0,last=performance.now(),frame;
@@ -429,5 +449,5 @@ window.CampusExperience = (() => {
     }
     s.clean.push(()=>cancelAnimationFrame(frame));
   }
-  return {get busy(){return !!current;},get motionEnabled(){return motionOn;},setPeriod(value){period=value;},setMotion,dialogue,cg,basketball,running:(done,options)=>mini('running',done,options),phone:(done,options)=>mini('phone-game',done,options)};
+  return {get busy(){return !!current;},get motionEnabled(){return motionOn;},setPeriod(value){period=value;},setMotion,dialogue,objectScene,cg,basketball,running:(done,options)=>mini('running',done,options),phone:(done,options)=>mini('phone-game',done,options)};
 })();

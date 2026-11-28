@@ -1,7 +1,8 @@
 /* Checkpoints are separate from the campaign save until the final handoff. */
 window.CampusPrologue=(()=>{
-  const key='campus-opening-morning-v1';
-  const {scenes,objects,packing,greetings,lesson}=window.CampusPrologueStory;
+  const storage=window.CampusMorningCheckpoint,{key}=storage;
+  const {scenes,objects,packing,greetings,lesson,seats}=window.CampusPrologueStory;
+  const classScenes=['greet','arrival','classroom','lesson','chapter'];
   const E=window.CampusExperience;
   const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const gender=value=>['female','male'].includes(value)?value:null;
@@ -9,33 +10,33 @@ window.CampusPrologue=(()=>{
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
   let active=false;
 
-  function read(){
+  function read(base=storage.snapshot()){
     try{
-      const d=JSON.parse(localStorage.getItem(key));
-      if(d?.version!==1||typeof d.token!=='string'||!Object.hasOwn(scenes,d.scene)||!Number.isInteger(d.seed)||d.seed<0||d.seed>4294967295)return null;
+      const d=JSON.parse(base.raw);
+      if(d?.version!==1||typeof d.token!=='string'||d.token===base.completed||!Object.hasOwn(scenes,d.scene)||
+        !Number.isInteger(d.seed)||d.seed<0||d.seed>4294967295)return null;
       const profile={gender:gender(d.profile?.gender),name:name(d.profile?.name)};
       if(!['wake','desk','mirror'].includes(d.scene)&&!profile.gender)return null;
-      return {version:1,token:d.token,seed:d.seed,scene:d.scene,profile,
+      const needsSeat=classScenes.includes(d.scene)&&!seats.valid(d.seat);
+      return {version:1,revision:Number.isSafeInteger(d.revision)&&d.revision>=0?d.revision:0,
+        token:d.token,seed:d.seed,scene:needsSeat?'seating':d.scene,profile,
+        seat:seats.valid(d.seat)?d.seat:null,
+        afterSeat:needsSeat?d.scene:classScenes.includes(d.afterSeat)?d.afterSeat:null,
         seen:[...new Set(Array.isArray(d.seen)?d.seen.filter(id=>Object.hasOwn(objects,id)):[])],
         greeting:Object.hasOwn(greetings,d.greeting)?d.greeting:null,
         arrival:['help','joke'].includes(d.arrival)?d.arrival:null};
     }catch{return null;}
   }
-  const fresh=seed=>({version:1,token:crypto.randomUUID?.()??Date.now().toString(36),seed,scene:'wake',profile:{gender:null,name:''},seen:[],greeting:null,arrival:null});
-  function put(d){
-    try{localStorage.setItem(key,JSON.stringify(d));return true;}catch{return false;}
-  }
-  function discard(d){
-    try{if(read()?.token===d.token)localStorage.removeItem(key);}catch{}
-  }
+  const fresh=seed=>({version:1,revision:0,token:crypto.randomUUID?.()??Array.from(crypto.getRandomValues(new Uint32Array(4)),n=>n.toString(16)).join('-'),
+    seed,scene:'wake',profile:{gender:null,name:''},seat:null,afterSeat:null,seen:[],greeting:null,arrival:null});
   function archive(draft){
-    try{localStorage.setItem(key+'-replay',JSON.stringify({seed:draft.seed,profile:draft.profile}));}catch{}
+    try{localStorage.setItem(key+'-replay',JSON.stringify({seed:draft.seed,profile:draft.profile,seat:draft.seat}));}catch{}
   }
   function recollection(){
     try{
       const record=JSON.parse(localStorage.getItem(key+'-replay'));
       if(!Number.isInteger(record?.seed)||record.seed<0||record.seed>4294967295||!gender(record.profile?.gender))return null;
-      return {seed:record.seed,profile:{gender:record.profile.gender,name:name(record.profile.name)||'你'}};
+      return {seed:record.seed,seat:seats.valid(record.seat)?record.seat:null,profile:{gender:record.profile.gender,name:name(record.profile.name)||'你'}};
     }catch{return null;}
   }
   const image=id=>'assets/prologue-'+id+'.jpg';
@@ -98,10 +99,12 @@ window.CampusPrologue=(()=>{
     return {scene,stopAlarm,stop,close(){stop();ctx?.close().catch(()=>{});},pack(){if(start())rustle(ctx.currentTime,.24,.16,1750);}};
   }
 
-  function start(draft,{replay=false,growth,arrival,onFinish,onHandoff,onExit}){
+  function start(draft,{replay=false,base,growth,arrival,onFinish,onHandoff,onExit,onReload}){
     if(active||E.busy)return;
     active=true;
     const audio=sound(), historyLog=[];
+    const session=replay?null:storage.open(draft,base);
+    let seatSelection=draft.seat??seats.default;
     const game=document.querySelector('#game'),title=document.querySelector('#title-screen'),play=document.querySelector('#play-screen');
     const previous=document.activeElement,previousInert=[title.inert,play.inert];
     title.inert=true;play.inert=true;game.classList.add('morning-active');
@@ -130,10 +133,50 @@ window.CampusPrologue=(()=>{
       audio:()=>['声音与动态',`<button type="button" data-act="sound">环境音 ${window.CampusSfx.enabled?'开启':'关闭'}</button><button type="button" data-act="motion">动态画面 ${E.motionEnabled?'开启':'关闭'}</button>`]
     };
     let hintTimer,sceneTimer,focusBack,openPanel=null;
-    let diskOk=true;
+    let busy=false,blocked=false,pendingName;
     const animated=()=>E.motionEnabled&&!reduced.matches;
-    function remember(){
-      if(!replay)diskOk=put(draft);
+
+    function showFailure(result,retry){
+      blocked=true;
+      audio.stop();
+      const changed=result.reason==='conflict';
+      layer.innerHTML=`<section class="morning-sheet morning-recovery" role="alert" aria-labelledby="morning-recovery-title">
+        <h2 id="morning-recovery-title">${changed?'另一标签页更新了进度':'这个检查点暂时没能保存'}</h2>
+        <p>${changed?'已保留较新的记录。重新载入后，可从最新进度继续。':'之前保存的进度还在。可以重试这一步，也可以先回主界面。'}</p>
+        <button type="button" data-act="${changed?'reload':'retry'}">${changed?'重新载入最新进度':'重试保存'}</button>
+        <button type="button" data-act="exit">回主界面</button></section>`;
+      layer.hidden=false;dock.inert=true;tools.inert=true;view.inert=true;
+      layer.querySelector('[data-act=retry]')?.addEventListener('click',()=>{
+        blocked=false;closeMenu();retry();
+      },{once:true});
+      layer.querySelector('button').focus({preventScroll:true});
+    }
+
+    async function execute(write,after){
+      if(busy||blocked||!el.isConnected)return false;
+      busy=true;
+      const result=await write();
+      busy=false;
+      if(!el.isConnected)return false;
+      if(!result.ok){showFailure(result,()=>execute(write,after));return false;}
+      after?.();
+      flushName();
+      return true;
+    }
+
+    function checkpoint(edit,after){
+      const next=structuredClone(draft);edit(next);
+      return execute(()=>session?.put(next)??{ok:true},()=>{
+        Object.assign(draft,next);
+        after?.();
+      });
+    }
+
+    function flushName(){
+      if(busy||blocked||pendingName===undefined||draft.scene!=='mirror')return;
+      const value=pendingName;
+      pendingName=undefined;
+      if(value!==draft.profile.name)checkpoint(next=>{next.profile.name=value;});
     }
     function statMarkup(animate){
       const stats=[['理解力','aptitude'],['体能','body'],['人缘','social']];
@@ -157,8 +200,8 @@ window.CampusPrologue=(()=>{
       clearTimeout(hintTimer);
       const hint=$('.morning-hint');
       hint.textContent='';hint.hidden=true;
-      const message=!diskOk?'浏览器暂时无法保存这个早晨。':scenes[draft.scene].hint;
-      if(message)hintTimer=setTimeout(()=>{hint.textContent=message;hint.hidden=false;},diskOk?10500:0);
+      const message=scenes[draft.scene].hint;
+      if(message)hintTimer=setTimeout(()=>{hint.textContent=message;hint.hidden=false;},10500);
     }
     function openMenu(id,focus=true){
       if(focus)focusBack=document.activeElement;
@@ -177,24 +220,29 @@ window.CampusPrologue=(()=>{
       const access=[['bag','书包',packing.some(id=>draft.seen.includes(id))],['stats','扉页',draft.profile.gender&&draft.scene!=='mirror'],['map','导览',draft.seen.includes('map')],['tasks','本子',draft.scene==='chapter']];
       tools.innerHTML=access.filter(([, ,ok])=>ok).map(([id,label])=>button(id,label)).join('')+button('audio','设置')+button('exit',replay?'结束回看':'回主界面');
     }
-    function change(id){
-      draft.scene=id;remember();paint();sceneSound(scenes[id].sound);
+    function change(id,edit=()=>{}){
+      if(!Object.hasOwn(scenes,id))return;
+      return checkpoint(next=>{next.scene=id;edit(next);},()=>{paint();sceneSound(scenes[id].sound);});
     }
     function confirmIdentity(form){
       if(!['female','male'].includes(draft.profile.gender))return;
-      draft.profile.name=name(form.elements.player.value)||'你';
-      window.CampusCharacters.setProfile(draft.profile);
-      change('street');
+      const selectedName=name(form.elements.player.value)||'你';
+      change('street',next=>{
+        next.profile.name=selectedName;
+      })?.then(ok=>{if(ok)window.CampusCharacters.setProfile(draft.profile);});
     }
     function finish(){
       if(replay){release(onExit);return;}
-      onFinish(draft);
-      release();
-      onHandoff(draft);
+      execute(()=>session.finish(()=>onFinish(draft)),()=>{
+        release();
+        onHandoff(draft);
+      });
     }
     function paintCopy(copy){
       const scene=scenes[draft.scene];
-      $('.morning-copy').innerHTML=(scene.speaker&&!copy?`<small>${scene.speaker}</small>`:'')+`<p>${esc(copy||scene.thought||'')}</p>`;
+      const seated=draft.scene==='greet'&&seats.valid(draft.seat)?seats.info(draft.seat):null;
+      const nextCopy=seated?(seated.neighbor?`${seated.neighbor}把凳子往${seated.neighborSide==='左边'?'左':'右'}挪了挪。你把书包夹在两条椅腿之间。`:'你把书包放到脚边。邻座还空着，有人从过道走过来。'):scene.thought;
+      $('.morning-copy').innerHTML=(scene.speaker&&!copy?`<small>${scene.speaker}</small>`:'')+`<p>${esc(copy||nextCopy||'')}</p>`;
     }
     function paintItems(){
       const {items=[],action,next}=scenes[draft.scene];
@@ -206,12 +254,15 @@ window.CampusPrologue=(()=>{
       const incomplete=packing.some(id=>!draft.seen.includes(id));
       const alternate=draft.scene==='wake'&&!draft.seen.includes('alarm')?'按掉闹钟，坐起来':draft.scene==='desk'&&incomplete?'把剩下的东西收好':action;
       $('.morning-actions').innerHTML=`<div class="morning-item-list">${target.filter(({id})=>id!=='alarm').map(({id,o,seen})=>button('item',o.label,`data-item="${id}" ${seen?'data-seen':''}`)).join('')}</div>`+
-        (next?button('next',alternate,'class="morning-next" data-start-focus'):'');
+        (action&&Object.hasOwn(scenes,next)?button('next',alternate,'class="morning-next" data-start-focus'):'');
     }
     function actItem(id){
       const object=objects[id];
-      if(!object)return;
-      if(!draft.seen.includes(id)){draft.seen.push(id);remember();}
+      if(!scenes[draft.scene].items?.includes(id))return;
+      if(draft.seen.includes(id)){showItem(id,object);return;}
+      checkpoint(next=>next.seen.push(id),()=>showItem(id,object));
+    }
+    function showItem(id,object){
       if(id==='alarm')audio.stopAlarm();
       if(packing.includes(id))audio.pack();
       paintCopy(object.copy);
@@ -234,13 +285,38 @@ window.CampusPrologue=(()=>{
         }
         E.dialogue({...config,lines:[{who:'zhaocheng',mood:'smile',text:'你好，你也是这个班的吗？'}],
           choices:Object.entries(greetings).map(([id,value])=>({id:'morning-greet-'+id,text:value.text,value:id}))},id=>{
-          draft.greeting=id;remember();
-          E.dialogue({...config,lines:[{who:'zhaocheng',text:greetings[id].reply}]},()=>change(next));
+          checkpoint(next=>{next.greeting=id;},()=>{
+            E.dialogue({...config,lines:[{who:'zhaocheng',text:greetings[id].reply}]},()=>change(next));
+          });
         });
       }
-      if(kind==='arrival')arrival(draft,historyLog,remember,()=>change(next),leave);
+      if(kind==='arrival')arrival(draft,historyLog,checkpoint,()=>change(next),leave);
       if(kind==='lesson')E.dialogue({...config,lines:lesson},()=>change(next));
     }
+    function selectSeat(id){
+      if(!seats.valid(id))return;
+      seatSelection=id;
+      for(const button of el.querySelectorAll('[data-seat]'))button.setAttribute('aria-pressed',String(Number(button.dataset.seat)===id));
+      const seat=seats.info(id);
+      $('#morning-seat-number').textContent=`第 ${seat.row} 排第 ${seat.column} 列 · ${seat.side}`;
+      $('#morning-seat-neighbor').textContent=seat.neighbor?`${seat.neighbor}坐在你${seat.neighborSide}。`:'旁边有空位，待会儿会有人坐过来。';
+    }
+
+    function paintSeats(){
+      $('.morning-actions').innerHTML=`<section class="morning-seat-chart" aria-label="高一六班座位表">
+        <div class="morning-seat-map"><p>讲台 <span>·</span> 左边靠窗 <small>· 上下滑看后排</small></p>
+          <div class="morning-seat-grid" role="group" aria-label="可选座位">${Array.from({length:44},(_,id)=>{
+            const label=seats.occupied[id]||String(id%6+1),pos=seats.info(id);
+            return button('seat-select',label,`data-seat="${id}" aria-pressed="false" aria-label="第${pos.row}排第${pos.column}列${seats.occupied[id]||''}" ${seats.valid(id)?'':'disabled'}`);
+          }).join('')}</div></div>
+        <div class="morning-seat-summary" aria-live="polite"><strong id="morning-seat-number"></strong><p id="morning-seat-neighbor"></p>
+          <button type="button" class="morning-next" id="morning-seat-confirm" data-act="seat-confirm" data-start-focus>在这里放下书包</button>
+        </div></section>`;
+      selectSeat(seatSelection);
+      const grid=$('.morning-seat-grid'),current=grid.querySelector('[data-seat="'+seatSelection+'"]');
+      if(current)grid.scrollTop=Math.max(0,current.getBoundingClientRect().bottom-grid.getBoundingClientRect().bottom);
+    }
+
     function paintBackdrop(){
       const scene=scenes[draft.scene];
       const chosen=scene.kind==='identity'&&gender(draft.profile.gender);
@@ -265,9 +341,10 @@ window.CampusPrologue=(()=>{
           requestAnimationFrame(tick);
         });
       }
+      if(s.kind==='seating')paintSeats();
       if(s.kind==='chapter'){
-        $('.morning-copy').innerHTML='<p>那时候的我们，还不知道这三年意味着什么。</p><h1>第一章 · 一切才刚刚开始</h1>';
-        $('.morning-actions').innerHTML=button('finish',replay?'合上回忆':'回到座位','class="morning-next" data-start-focus');
+        $('.morning-copy').innerHTML='<p>下课铃响了。有人拿起饭卡，有人还在给课本写名字。</p><h1>第一章 · 九月的第一课</h1>';
+        $('.morning-actions').innerHTML=button('finish',replay?'合上回忆':'听见下课铃','class="morning-next" data-start-focus');
       }
       const dialogue=['greeting','arrival','lesson'].includes(s.kind);
       if(dialogue){
@@ -281,32 +358,52 @@ window.CampusPrologue=(()=>{
       }
     }
     function next(){
-      if(draft.scene==='wake'&&!draft.seen.includes('alarm')){actItem('alarm');change('desk');return;}
+      const scene=scenes[draft.scene];
+      if(!scene.action||!Object.hasOwn(scenes,scene.next))return;
+      if(draft.scene==='wake'&&!draft.seen.includes('alarm')){
+        change(scene.next,next=>next.seen.push('alarm'));return;
+      }
       if(draft.scene==='desk'){
         const remaining=packing.filter(id=>!draft.seen.includes(id));
         if(remaining.length){
-          draft.seen.push(...remaining);remember();audio.pack();paintItems();paintTools();
-          paintCopy('你把桌上剩下的东西拢进书包。拉链合上了。');
-          $('[data-act=next]').focus({preventScroll:true});resetHint();return;
+          checkpoint(next=>next.seen.push(...remaining),()=>{
+            audio.pack();paintItems();paintTools();
+            paintCopy('你把桌上剩下的东西拢进书包。拉链合上了。');
+            $('[data-act=next]').focus({preventScroll:true});resetHint();
+          });return;
         }
       }
       change(scenes[draft.scene].next);
     }
     el.addEventListener('submit',event=>{event.preventDefault();confirmIdentity(event.target);});
-    el.addEventListener('input',event=>{if(event.target.name==='player'){draft.profile.name=name(event.target.value);remember();}});
+    el.addEventListener('input',event=>{
+      if(event.target.name!=='player')return;
+      pendingName=name(event.target.value);flushName();
+    });
     el.addEventListener('click',event=>{
       const target=event.target.closest('button[data-act]');
       if(!target)return;
       const act=target.dataset.act;
+      if(busy||E.busy)return;
       if(act==='exit'){release(onExit);return;}
+      if(act==='reload'){release(onReload);return;}
+      if(blocked)return;
+      if(act==='seat-select'){selectSeat(Number(target.dataset.seat));return;}
+      if(act==='seat-confirm'){
+        if(draft.scene==='seating'&&seats.valid(seatSelection)){
+          change(draft.afterSeat||scenes.seating.next,next=>{next.seat=seatSelection;next.afterSeat=null;});
+        }
+        return;
+      }
       if(act==='next'){next();return;}
       if(act==='finish'){finish();return;}
       if(act==='item'){actItem(target.dataset.item);return;}
       if(act==='gender'){
         if(draft.profile.gender===target.dataset.gender)return;
-        draft.profile.gender=gender(target.dataset.gender);remember();paintBackdrop();
-        el.querySelectorAll('[data-gender]').forEach(b=>b.setAttribute('aria-pressed',String(b===target)));
-        $('button[type=submit]').disabled=false;
+        checkpoint(next=>{next.profile.gender=gender(target.dataset.gender);},()=>{
+          paintBackdrop();el.querySelectorAll('[data-gender]').forEach(b=>b.setAttribute('aria-pressed',String(b===target)));
+          $('button[type=submit]').disabled=false;
+        });
         return;
       }
       if(act==='close'){closeMenu();return;}
@@ -327,7 +424,7 @@ window.CampusPrologue=(()=>{
     });
     updateMotion();
     document.addEventListener('visibilitychange',visibility);document.addEventListener('campus-motion-change',updateMotion);reduced.addEventListener('change',updateMotion);
-    remember();paint();sceneSound(scenes[draft.scene].sound);
+    execute(()=>session?.start(draft)??{ok:true},()=>{paint();sceneSound(scenes[draft.scene].sound);});
   }
-  return {read,fresh,discard,start,greetings,archive,recollection};
+  return {read,fresh,start,greetings,archive,recollection};
 })();

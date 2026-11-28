@@ -18,6 +18,7 @@ window.CampusWeekend=(()=>{
     }
     return w;
   }
+  const blankEntry='你没有再塞进一个安排，把剩下的时间留了空白。';
   const active=S=>S.weekend.current.week===S.week&&S.weekend.current.started&&!S.weekend.current.finished;
   const choice=(key,text,after,effects={},entry='',note='')=>({key,text,after,effects,entry,note});
   function catalog(S){
@@ -27,7 +28,7 @@ window.CampusWeekend=(()=>{
        lines:[['zhaocheng',count.basketball?'上回那个篮板的位置，今天还站不站？':'三缺一，你来不来？不会投没事，先给我传球。'],['you','说好，就半场。打完还得去做别的。'],['narrator',n===2&&S.promiseKept?'赵程把晒干的班旗挂到栏杆上，拿它临时挡住了旁边的积水。':'球砸在水泥地上，弹回来时，赵程已经退到了篮下。']],
        choices:[choice('pass','先和他打传接配合',['zhaocheng','球到了就传，别紧张。我在篮下。'],{friend:1},'你和赵程打了半场球。你记住了他抬手要球的样子。','关系靠默契，不只靠投进几球。'),choice('shoot','试试自己找投篮节奏',['zhaocheng','你先投，我给你捡。投歪了也算我的热身。'],{fitness:1},'你在赵程面前投了几次篮。他捡完球，又传回给你。')]},
       {id:'breakfast',title:'陪妈妈吃一顿不赶的早饭',tag:'生活',day:0,cost:1,energy:14,effects:{family:1},scene:'home',desc:'不用边穿鞋边咽下最后一口。',
-       lines:[['mother','今天不用赶校车？粥还热着。'],['you','不赶。碗先放这儿，我坐会儿。'],['narrator','妈妈把旁边的小凳子往里挪，给你的膝盖让出一点地方。']],
+       lines:[['mother','今天不用赶早读。粥还热着。'],['you','不赶。碗先放这儿，我坐会儿。'],['narrator','妈妈把旁边的小凳子往里挪，给你的膝盖让出一点地方。']],
        choices:[choice('school','讲讲最近学校里的一件事',['mother','哦，是那位同学啊。你慢点讲，我听着。'],{},'你陪妈妈吃完早饭，讲了一件学校里的小事。'),choice('listen','先问问她这周过得怎么样',['mother','也没什么大事。昨天买菜，倒是碰见你小学老师了。'],{family:1},'这顿早饭，你没有急着讲自己，先听妈妈说了她这一周。')]},
       {id:'library',title:'去图书馆坐一会儿',tag:'自己',cost:1,energy:-12,effects:{study:1},scene:'classroom',desc:'一张安静的桌子，和一页真正看懂的书。',
        lines:[['narrator','阅览室只剩窗边一把椅子。你把手机调成静音，翻开带来的本子。'],['you',n===4?'先把这个月一直绕开的题看完。':'不赶页数，先看懂这一页。']],
@@ -131,9 +132,11 @@ window.CampusWeekend=(()=>{
   function finishDay(S){
     const c=S.weekend.current;if(!active(S)||c.pending)return false;
     S.energy=clamp(S.energy+c.remaining*3,0,100);
-    if(c.remaining)S.memories.push({week:S.week,tag:c.day?'周日':'周六',text:'你没有再塞进一个安排，把剩下的时间留了空白。'});
+    if(c.remaining&&(S.week>3||!S.memories.some(entry=>entry.week===S.week&&entry.text===blankEntry))){
+      S.memories.push({week:S.week,tag:c.day?'周日':'周六',text:blankEntry});
+    }
     if(c.day===0){window.CampusBalance.sleep(S,'sat-sun',1);c.day=1;c.remaining=2;}else c.finished=true;
     return true;
   }
-  return {initial,normalize,fresh,active,catalog,availability,begin,commit,finishDay,line};
+  return {initial,normalize,fresh,active,catalog,availability,begin,commit,finishDay,line,blankEntry};
 })();

@@ -69,4 +69,4 @@ window.CampusOctober = (() => {
   }
   return {initial,cg,extend,arrival,seat,seatAfter,poster,posterAfter,lunch,milkAfter,friend};
 })();
-window.CampusOctober.extend(window.CAMPUS_CONTENT);
+if(window.CAMPUS_CONTENT)window.CampusOctober.extend(window.CAMPUS_CONTENT);

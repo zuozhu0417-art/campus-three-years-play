@@ -11,9 +11,13 @@ window.CampusDaybook = (() => {
     return {flagReply:reply, sawFlagSample:reply==='sample' && value?.sawFlagSample===true};
   }
 
+  function flagDue(state){
+    return state.week===2&&state.promise==='yes'&&!state.promiseKept&&!state.ended&&state.remaining>0;
+  }
+
   function canReply(state) {
-    return state.week<=2 && state.promise==='yes' && !state.promiseKept && !state.ended &&
-      state.remaining>0 && !normalize(state.daybook).flagReply;
+    const firstWeek=state.week===1&&state.promise==='yes'&&!state.promiseKept&&!state.ended&&state.remaining>0;
+    return (firstWeek||flagDue(state))&&!normalize(state.daybook).flagReply;
   }
 
   function saveReply(state,id) {
@@ -25,7 +29,7 @@ window.CampusDaybook = (() => {
   function sampleVisible(state,total) {
     const record=normalize(state.daybook);
     return state.place==='classroom' && state.week===2 && !state.ended && state.remaining>0 &&
-      calendar.position(state,total).used>=1 && record.flagReply==='sample' && !record.sawFlagSample;
+      !state.promiseKept && calendar.position(state,total).used>=1 && record.flagReply==='sample' && !record.sawFlagSample;
   }
 
   function inspectSample(state,total) {
@@ -56,7 +60,8 @@ window.CampusDaybook = (() => {
     const slots=calendar.slots(state,total);
     const flag=state.week===1&&state.promise==='yes'?'赵程约了下周课后在教室画班旗。'
       : state.week===2?(state.promiseKept?'赵程把画完的班旗晾在教室后排。'
-          :state.remaining>0?'这周课后可以去教室找赵程。他带了画班旗的颜料。':'赵程已经把颜料收起来了。')
+          :flagDue(state)?'这周放学后，去赵程的颜料盒旁碰头，一起画班旗。'
+            :state.promise==='yes'?'赵程已经把颜料收起来了。':'这周想帮忙画班旗，可以在教室找赵程。')
       : '';
     return {slots,flag};
   }
@@ -134,5 +139,5 @@ window.CampusDaybook = (() => {
     return rows;
   }
 
-  return {normalize,reply:saveReply,sampleVisible,inspectSample,thread,schedule,group,memory,messages,classFlagEcho};
+  return {normalize,reply:saveReply,flagDue,sampleVisible,inspectSample,thread,schedule,group,memory,messages,classFlagEcho};
 })();

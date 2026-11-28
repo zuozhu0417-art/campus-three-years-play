@@ -2,6 +2,15 @@
 (() => {
   'use strict';
   const C = window.CAMPUS_CONTENT;
+  const dependencies=['CampusSave','CampusExperience','CampusOctober','CampusWeekend','CampusBalance','CampusYearOne',
+    'CampusYearTwo','CampusCanteen','CampusGrowth','CampusDaybook','CampusWeekdays','CampusPrologue',
+    'CampusMorningCheckpoint','CampusFirstYearLife','CampusCharacters','CampusExamPilot'];
+  if(!C?.weeks?.length||dependencies.some(name=>!window[name])){
+    document.querySelector('#startup-error').hidden=false;
+    document.querySelector('#startup-reload').onclick=()=>location.reload();
+    for(const menu of document.querySelectorAll('.title-navigation,.title-resources'))menu.inert=true;
+    return;
+  }
   const $ = (s, root=document) => root.querySelector(s);
   const $$ = (s, root=document) => [...root.querySelectorAll(s)];
   const esc = s => String(s).replace(/[&<>"']/g, x => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[x]));
@@ -17,8 +26,8 @@
   const G=window.CampusGrowth;
   const D=window.CampusDaybook;
   const P=window.CampusWeekdays;
-  const Morning=window.CampusPrologue;
-  const Life=window.CampusFirstYearLife;
+  const Morning=window.CampusPrologue,checkpointStore=window.CampusMorningCheckpoint;
+  const Life=window.CampusFirstYearLife,ExamPilot=window.CampusExamPilot;
   let weekendFilter="全部",weekendView='scene';
   let activeSpeaker=null;
   const COST={friend:12,girl:12,running:14,inspection:8,'friend-canteen':8,'girl-canteen':8,'pursuer-canteen':8};
@@ -48,13 +57,14 @@
       study:0,friend:0,warm:0,family:0,energy:64,promise:null,promiseKept:false,echoResolved:false,
       taste:null,notePromise:false,noteKept:false,memories:[],diaries:[],ended:false};
   }
-  function save() {
-    const write=store.write(S,{backup:replaceBackup});
-    if(write.ok){saved=structuredClone(S);replaceBackup=null;saveNotice=null;}
+  function persist(state=S){
+    const write=store.write(state,{backup:replaceBackup});
+    if(write.ok){saved=structuredClone(state);replaceBackup=null;saveNotice=null;}
     else saveNotice=write.notice;
     $('#save-indicator').textContent=write.ok?'已记下这一步':write.notice;
-    return write.ok;
+    return write;
   }
+  const save=()=>persist().ok;
   function toast(text) {
     const t=$('#toast');t.textContent=text;t.hidden=false;clearTimeout(toastTimer);
     toastTimer=setTimeout(()=>t.hidden=true,3400);
@@ -67,6 +77,12 @@
     if(outcome===false||outcome?.ok===false)return outcome;
     S=draft;save();
     return outcome;
+  }
+  function saveExamScene(update){
+    const draft=structuredClone(S);
+    if(update(draft)===false)return false;
+    if(!persist(draft).ok){toast(saveNotice);return false;}
+    S=draft;return true;
   }
   function showModal({kicker='',title='',body='',wide=false,narrow=false,closable=true,onClose=null}) {
     clearTimeout(toastTimer);$('#toast').hidden=true;
@@ -112,18 +128,18 @@
     }
   }
   function markPlay(){$('#game').classList.remove('at-title');$('#title-screen').hidden=true;$('#play-screen').hidden=false;}
-  function morningDraft(){
-    const draft=Morning.read();
-    return draft&&draft.token!==saved?.prologue?.token?draft:null;
+  function refreshTitleSave(){
+    const latest=store.load();
+    saved=latest.state;saveNotice=latest.notice;
   }
   function updateTitle(){
-    const draft=morningDraft();
+    const draft=Morning.read();
     const button=$('#continue-game');button.hidden=false;button.disabled=!saved&&!draft;
     const point=saved?.holiday?.active?(saved.holiday.kind==='winter'?'寒假':'暑假'):saved?.weekend.current.started&&!saved.weekend.current.finished?(saved.weekend.current.day?'周日':'周六'):C.places[saved?.place]?.name;
     $('small',button).textContent=draft?'最近存档 · 开学那天':saved?['最近存档',`第 ${saved.week} 周`,point,saved.profile.name==='你'?'':saved.profile.name].filter(Boolean).join(' · '):saveNotice?'去设置查看进度':'暂无存档';
     if(saveNotice)button.title=saveNotice;else button.removeAttribute('title');
   }
-  function returnTitle(){window.CampusHoliday?.unmount();clearModals();$('#play-screen').hidden=true;$('#title-screen').hidden=false;$('#game').classList.add('at-title');$('#world').className='world classroom';updateTitle();window.CampusAmbient?.refresh();($('#continue-game').disabled?$('#new-game'):$('#continue-game')).focus({preventScroll:true});}
+  function returnTitle(){window.CampusHoliday?.unmount();clearModals();$('#play-screen').hidden=true;$('#title-screen').hidden=false;$('#game').classList.add('at-title');$('#world').className='world classroom';refreshTitleSave();updateTitle();window.CampusAmbient?.refresh();($('#continue-game').disabled?$('#new-game'):$('#continue-game')).focus({preventScroll:true});}
   const coreStats=[
     ['aptitude','理解力','听课与掌握新知识'],
     ['body','体能','运动与学习疲劳'],
@@ -132,7 +148,7 @@
   function statRows(growth,withEffects=false){
     return coreStats.map(([key,label,effect])=>`<div class="core-stat"><dt>${label}</dt><dd><strong data-stat="${key}">${Math.round(growth[key])}</strong>${withEffects?'<small>'+effect+'</small>':''}</dd></div>`).join('');
   }
-  function identitySetup(after,canCancel=false){
+  function identitySetup(after,canCancel=false,morningBase=null){
     let selected=null;
     const m=showModal({kicker:'高中新生报到',title:'写下你的名字',wide:true,closable:false,body:`
       <div class="admission-layout">
@@ -146,11 +162,45 @@
           <label class="identity-name" for="player-name">姓名 <input id="player-name" maxlength="10" placeholder="留空时，故事称呼你为「你」" autocomplete="off"></label>
         </div>
       </div>
+      <p id="identity-save-status" role="status" hidden></p>
       <div class="modal-actions"><button class="primary-button" id="identity-confirm" disabled>选好了，去报到</button></div>`});
     $('.modal',m).classList.add('identity-setup');
     if(canCancel){const back=document.createElement('button');back.id='identity-back';back.className='secondary-button';back.textContent='返回主界面';back.onclick=()=>{S=null;returnTitle();};$('.modal-actions',m).prepend(back);}
     $$('[data-gender]',m).forEach(b=>b.onclick=()=>{selected=b.dataset.gender;$$('[data-gender]',m).forEach(x=>{x.classList.toggle('selected',x===b);x.setAttribute('aria-pressed',String(x===b));});$('#identity-confirm',m).disabled=false;});
-    $('#identity-confirm',m).onclick=()=>{if(!selected)return;const name=$('#player-name',m).value.replace(/[\u0000-\u001f\u007f]/g,'').trim().slice(0,10)||'你';if(canCancel)backupCurrentGame();S.profile={gender:selected,name};window.CampusCharacters.setProfile(S.profile);rememberIdentity();const stored=save();closeModal(true);render();after(stored);};
+    const confirm=$('#identity-confirm',m);
+    let saving=false;
+    confirm.onclick=async()=>{
+      if(!selected||saving)return;
+      const profile={gender:selected,name:$('#player-name',m).value.replace(/[\u0000-\u001f\u007f]/g,'').trim().slice(0,10)||'你'};
+      const previous=S;
+      const writeIdentity=()=>{
+        S=structuredClone(previous);
+        if(canCancel)backupCurrentGame();
+        S.profile=profile;rememberIdentity();
+        if(morningBase){
+          const draft=Morning.read(morningBase);
+          if(draft)S.prologue={version:1,token:draft.token,discarded:true};
+        }
+        const result=persist();
+        if(morningBase&&!result.ok)S=previous;
+        return result;
+      };
+      saving=true;confirm.disabled=true;
+      const result=morningBase?await checkpointStore.replace(morningBase,writeIdentity):writeIdentity();
+      saving=false;
+      if(!m.isConnected)return;
+      if(morningBase&&!result.ok){
+        const message=$('#identity-save-status',m);
+        message.hidden=false;confirm.disabled=false;
+        message.textContent=result.reason==='conflict'?'另一标签页更新了进度。原记录已保留。':'暂时无法保存。可以重试这一步。';
+        if(result.reason==='conflict'){
+          confirm.textContent='重新载入最新进度';confirm.onclick=()=>location.reload();
+        }
+        return;
+      }
+      window.CampusCharacters.setProfile(S.profile);
+      closeModal(true);render();after(result.ok);
+    };
   }
   const firstDayPictures=[
     {scene:'prelude-study-v18',title:'这一页，你慢慢看。',line:'铃响过了。她把写着解题步骤的本子推过来，自己的笔却还停在上一行。',caption:'晚自习 · 一页借来的笔记'},
@@ -237,7 +287,8 @@
   function recordArrival(choice,invited=false){
     S.firstDay={version:18,response:choice};
     if(invited)S.firstDay.invited=true;
-    memory(choice==='help'?'报到时，赵程替你捡回课程表。你帮他托住了快滑落的书。':'报到时，赵程替你捡回课程表。你们核对了门牌，一起进了六班。','报到');
+    memory(choice==='help'?'报到时，赵程替你捡回课程表。你帮他托住了快滑落的书。':
+      invited?'赵程把课表捡回来，你们发现彼此都差点走错班。':'报到时，赵程替你捡回课程表。你们核对了门牌，一起进了六班。','报到');
   }
   function firstDayStory(){
     const name=S.profile.name;
@@ -262,15 +313,17 @@
   function morningArrival(draft,historyLog,checkpoint,after,onLeave){
     const {name}=draft.profile,config={title:'开学那天',scene:'prologue-hall',historyLog,cinematic:true,onLeave};
     const respond=choice=>{
-      draft.arrival=choice;checkpoint();
       const lines=arrivalReply(name,choice).slice(0,-1).map(line=>line.who==='teacher'
-        ?{...line,scene:'prologue-class-teacher',portrait:false}
+        ?{...line,text:'先给课本写上名字。领书表在左边，签好了传给下一排。',scene:'prologue-class-teacher',portrait:false}
         :{...line,scene:'prologue-class'});
       E.dialogue({...config,scene:'prologue-class',lines},after);
     };
     if(draft.arrival){respond(draft.arrival);return;}
-    const lines=arrivalLines(name).slice(6).map(line=>({...line,scene:'prologue-class'}));
-    E.dialogue({...config,lines,choices:arrivalChoices},respond);
+    const lines=[
+      {who:'narrator',scene:'prologue-class',text:'刚把书包放下，吹进来的风就掀掉了课表。赵程把相机往身后拨了拨，伸手去捞。'},
+      ...arrivalLines(name).slice(7).map(line=>({...line,scene:'prologue-class'}))
+    ];
+    E.dialogue({...config,lines,choices:arrivalChoices},choice=>checkpoint(next=>{next.arrival=choice;},()=>respond(choice)));
   }
   function morningRecording(){
     return Morning.recollection()||([S,saved].find(state=>state?.prologue?.completed&&state.profile?.gender)??null);
@@ -278,47 +331,55 @@
   function replayMorning(recording){
     const draft=Morning.fresh(recording.seed??recording.growth.seed);
     draft.profile={...recording.profile};
+    draft.seat=recording.seat??null;
     const characters=window.CampusCharacters,previous=characters.profile;
     characters.setProfile(draft.profile);characters.setRelationship(null);
     Morning.start(draft,{replay:true,growth:G.fresh(draft.seed),arrival:morningArrival,onExit(){
       characters.setProfile(previous);characters.setRelationship(S);
     }});
   }
-  function startMorning(draft=Morning.fresh(G.fresh().seed)){
+  function startMorning(draft=Morning.fresh(G.fresh().seed),base=checkpointStore.snapshot()){
     clearModals();S=null;
     window.CampusCharacters.setProfile(draft.profile);window.CampusCharacters.setRelationship(null);
-    Morning.start(draft,{growth:G.fresh(draft.seed),arrival:morningArrival,onExit:returnTitle,
+    Morning.start(draft,{base,growth:G.fresh(draft.seed),arrival:morningArrival,onExit:returnTitle,onReload:()=>location.reload(),
       onFinish(current){
         S=initial(current.seed);S.profile={...current.profile};
         S.prologue={version:1,token:current.token,completed:true,explored:[...current.seen],greeting:current.greeting};
-        rememberIdentity();recordArrival(current.arrival,true);
+        rememberIdentity();
+        S.seat=current.seat;
+        memory(`你把书包放在第 ${Math.floor(S.seat/6)+1} 排。`,'开学');
+        recordArrival(current.arrival,true);
         S.friend=Morning.greetings[current.greeting]?.friend??0;
-        memory('开学那天，第一声上课铃响的时候，你正在给新本子写名字。','开学');
+        G.enter(S);recordPlan();
         if(current.seen.includes('photo'))memory('你翻过初中毕业照，背面有人写过一句“开学见”。','开学');
         backupCurrentGame();
-        if(save()){Morning.archive(current);Morning.discard(current);}
+        const result=persist();
+        if(result.ok)Morning.archive(current);
+        return result;
       },
       onHandoff(){
         markPlay();
         if(E.motionEnabled&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
           const play=$('#play-screen');play.classList.add('morning-handoff');setTimeout(()=>play.classList.remove('morning-handoff'),1200);
         }
-        render();seatPicker(true);
+        render();
+        $('[data-marker=friend]')?.focus({preventScroll:true});
       }
     });
   }
-  function skipMorning(){
-    const pending=morningDraft();
-    if(!morningRecording()){startMorning(pending||undefined);return;}
+  function skipMorning(base){
+    const pending=Morning.read(base);
+    if(!morningRecording()){startMorning(pending||undefined,base);return;}
     clearModals();S=initial();markPlay();render();
-    identitySetup(stored=>{if(pending&&stored)Morning.discard(pending);opening();},true);
+    identitySetup(opening,true,base);
   }
   function continueGame(){
-    const pending=morningDraft();
+    refreshTitleSave();
+    const base=checkpointStore.snapshot(),pending=Morning.read(base);
     if(!pending){continueCampaign();return;}
-    if(!saved){startMorning(pending);return;}
+    if(!saved){startMorning(pending,base);return;}
     const m=showModal({title:'想接着哪一天？',narrow:true,body:'<div class="choices"><button class="choice" id="resume-morning">开学那天</button><button class="choice" id="resume-campaign">原来的进度</button></div>'});
-    $('#resume-morning',m).onclick=()=>startMorning(pending);
+    $('#resume-morning',m).onclick=()=>startMorning(pending,base);
     $('#resume-campaign',m).onclick=continueCampaign;
   }
   function continueCampaign(){
@@ -664,6 +725,12 @@
       sample.onclick=readFlagSample;
       hotspots.append(sample);
     }
+    if(examNoteAvailable()&&S.place==='classroom'){
+      const clue=document.createElement('button');
+      clue.className='hotspot';clue.dataset.spot='exam-note';
+      clue.innerHTML='<span class="hotspot-ring" aria-hidden="true"></span><span class="hotspot-label">课桌上的折纸<small>赵程刚递来的，不占课余</small></span>';
+      clue.onclick=openExamNote;hotspots.append(clue);
+    }
     const lifeEvent=Life.event(S,position.day);
     if(lifeEvent&&S.remaining>0&&!S.done.includes(lifeEvent.id)){
       const b=document.createElement('button');
@@ -682,8 +749,9 @@
     }
     const r=$('#reminder');r.hidden=true;r.replaceChildren();
     if(S.place==='classroom'&&[7,15,19,21].includes(S.week)){r.hidden=false;r.innerHTML='<small>黑板上的通知</small>'+esc(C.weeks[S.week-1].diary);}
-    if(S.week<=2&&S.promise==='yes'&&!S.promiseKept){r.hidden=false;r.innerHTML='<small>夹在手记里的约定</small>第二周放学后，帮赵程把班旗画完。';}
-    else if(S.week===2&&S.notePromise&&!S.noteKept){r.hidden=false;r.innerHTML='<small>答应过的事</small>周三的课堂笔记，给林遥留一份。';}
+    if(S.place==='classroom'&&(S.week===1&&S.promise==='yes'||D.flagDue(S))){
+      r.hidden=false;r.innerHTML='<small>班旗约定</small>'+(S.week===1?'下周课后，和赵程一起画班旗。':'赵程带来了颜料。这周放学后都能在教室找他。');
+    }else if(S.week===2&&S.notePromise&&!S.noteKept){r.hidden=false;r.innerHTML='<small>答应过的事</small>周三的课堂笔记，给林遥留一份。';}
     else if(S.week===4){r.hidden=false;r.innerHTML='<small>黑板右边的新通知</small>这周结束后月考。成绩出来，就要换座位了。';}
     else if(S.week===5){r.hidden=false;r.innerHTML='<small>十月 · 慢慢熟起来</small>换了座位，也可以自己走过去说句话。';}
     else if(S.week===6){r.hidden=false;r.innerHTML='<small>运动会在下周</small>'+ (S.october.sportsPhoto?'已接摄影工作：下周要留出完整一段。':'拍摄、海报、练跑，先问清时间再决定。');}
@@ -698,7 +766,7 @@
     const firstCampus=$('#first-campus-note');
     firstCampus.hidden=isWeekend||S.week!==1||!S.prologue?.completed||S.seat===null;
     if(!firstCampus.hidden)firstCampus.textContent=S.place==='classroom'&&S.remaining===G.total(S)
-      ?'赵程：“先坐会儿。下课就过来找我，我带你认认路。”'
+      ?'赵程：“散课了。你过来一下，我桌肚里有张纸给你看。”'
       :S.remaining===0?'东西都收好了。周末再慢慢来。'
         :S.place==='classroom'?'课间去哪儿都行，决定留下做件事再用课余。':'还可以回教室看看，走一趟不占课余。';
     if(focusedSceneAction&&!isWeekend){
@@ -719,9 +787,12 @@
     const markers=$('#scene-markers');
     markers.replaceChildren();
     const sceneSpots=keySceneSpots[S.place].map(([id,label])=>[id,label,place.spots.find(item=>item.id===id)]);
-    if(S.place==='classroom'&&(S.week===7||(S.week===1&&S.prologue?.completed))){
-      sceneSpots.push(['friend',S.week===7?'赵程的相机':'赵程',{x:64,y:52}]);
+    const flagDue=D.flagDue(S),notesDue=S.week===2&&S.notePromise&&!S.noteKept&&S.remaining>0;
+    if(S.place==='classroom'&&(S.week===7||S.week===1&&S.prologue?.completed||flagDue)){
+      sceneSpots.push(['friend',flagDue?'赵程 · 班旗约定':S.week===7?'赵程的相机':'赵程',{x:64,y:52}]);
     }
+    if(S.place==='classroom'&&examNoteAvailable())sceneSpots.push(['exam-note','课桌上的折纸',{x:55,y:60}]);
+    if(S.place==='classroom'&&D.sampleVisible(S,G.total(S)))sceneSpots.push(['flag-sample','颜料盒',{x:73,y:62}]);
     if(S.place==='classroom')sceneSpots.push([P.eventId,'秒表',{x:55,y:44}]);
     if(S.place==='track')sceneSpots.push([P.eventId,'补测',{x:57,y:70}]);
     const timing=P.timing(S);
@@ -729,12 +800,12 @@
       const notice=document.createElement('button');
       notice.className='scene-marker';notice.dataset.marker='timing-notice';
       notice.style.setProperty('--spot-x','71%');notice.style.setProperty('--spot-y','30%');
-      notice.innerHTML='<i aria-hidden="true"></i><span>黑板上的通知</span>';
+      notice.innerHTML='<i aria-hidden="true"></i><span>黑板 · 试跑表</span>';
       notice.onclick=()=>{
         if(E.busy||screens.length||W.active(S))return;
         E.dialogue({title:'黑板右下角',scene:'classroom',lines:[
           {who:'narrator',text:`体育小组：${timing.deadline}把试跑表送到器材室。原始成绩和补测时间分开写。`},
-          {who:timing.helperPresent?'zhaocheng':'narrator',text:timing.status==='upcoming'
+          {who:timing.helperPresent?'zhaocheng':'narrator',portrait:false,text:timing.status==='upcoming'
             ?'下面用铅笔添了一行：周三课后，赵程带底稿来。'
             :timing.helperPresent?'我只留这一段，一会儿得把器材还回去。底稿到时候放秒表下面。'
               :`黑板槽里夹着底稿。操场那边${timing.trackBusy?'还在划线，补测得等':'直道已经空出来了'}。`}
@@ -748,10 +819,12 @@
       const marker=document.createElement('button');
       marker.className='scene-marker';
       marker.dataset.marker=id;
+      const notesHere=notesDue&&id==='notebook';
+      if(id==='friend'&&flagDue||id==='flag-sample'||notesHere)marker.dataset.commitment='';
       if(spot.x>65)marker.classList.add('label-left');
       marker.style.setProperty('--spot-x',spot.x+'%');
       marker.style.setProperty('--spot-y',spot.y+'%');
-      marker.innerHTML=`<i aria-hidden="true"></i><span>${label}</span>`;
+      marker.innerHTML=`<i aria-hidden="true"></i><span>${notesHere?'给林遥留笔记':label}</span>`;
       marker.onclick=()=>action.click();
       markers.append(marker);
     }
@@ -832,9 +905,18 @@
       timing.helperPresent?{who:'zhaocheng',text:`我等会儿得下楼还器材。你要对底稿就现在。${timing.trackBusy?'跑道还在划线，补测得等他们收桶。':'阿哲说直道空出来了，去操场也来得及。'}`}
         :{who:'narrator',text:`赵程把器材搬下了楼。底稿留在秒表袋下面。${timing.trackBusy?'窗外的人还在沿跑道摆桶。':'窗外的直道空了，阿哲还没走。'}`}
     ];
-    E.dialogue({title:atTrack?'操场 · 补测前的白线':'讲台上的试跑表',scene:atTrack?'track':'classroom',lines,choices:[...methods.map(m=>({
+    const consequences={
+      self:timing.helperPresent?'会错过和赵程对表':'靠底稿独自核对',
+      pair:'赵程只留这一段',track:timing.helperPresent?'回来时赵程已经走了':'补齐漏测的成绩',
+      partial:'阿哲下次还要跑一趟'
+    };
+    E.dialogue({title:atTrack?'操场 · 补测前的白线':'讲台上的试跑表',scene:atTrack?'track':'classroom',
+      lines:lines.map(line=>({...line,portrait:false})),
+      choiceRules:[`${timing.deadline}交表。赵程只在周三课后的第一段留下来。`,
+        ...methods.map(method=>method.label+'。'+method.reason+'。')],
+      choices:[...methods.map(m=>({
       id:'timing-'+m.id,value:m.id,text:m.label,
-      note:`${m.blocks} 段 · 精力 −${m.energy} · ${m.reason}`,
+      note:`${m.blocks} 段 · 精力 −${m.energy} · ${consequences[m.id]}`,
       disabledReason:m.reasonUnavailable
     })),{id:'timing-leave',value:'leave',text:atTrack?'叫阿哲先不用等，离开跑道':'把表搁回讲台',note:'不占用课余'}]},id=>{
       if(id==='leave')return;
@@ -844,7 +926,7 @@
       spend(P.eventId,method.category,{study:method.study},method.entry,'','试跑表交了',
         `精力 −${method.energy}。`,
         receipt=>E.dialogue({title:'试跑表交了',scene:id==='track'?'track':'classroom',cinematic:id==='track',
-          lines:linesFor(method.scene,id==='track'?'azhe':id==='partial'?'teacher':'zhaocheng'),
+          lines:linesFor(method.scene,id==='track'?'azhe':id==='partial'?'teacher':'zhaocheng').map(line=>({...line,portrait:false})),
           detail:receipt+` 数学掌握 +${Math.round((G.ensure(S).mastery[1]-before)*10)/10}。`}),null,
         {slots:method.blocks,cost:method.energy,tag:'试跑表',apply:draft=>P.completeTiming(draft,method)});
     });
@@ -853,7 +935,7 @@
     let selection=S.seat??14;
     const m=showModal({kicker:first?'第一天 · 教室':'教室里的位置',title:first?'你想坐在哪里？':'你的名字，还在这张表上',wide:true,closable:!first,
       body:`<p class="modal-note">${first?'靠窗能看见树，前排能听清老师，后排离朋友近一些。选定后，这个月都坐在这里。':S.week>=21?'这是新班安排的位置，承接高一下期末记录。周砚是新同桌，旧朋友在隔壁班。':S.week>4?'这张表已经换成月考后的座位。你现在坐在标记的位置。':'这张表是你这个月的座位。月考之后，班主任会重新安排。'}</p><div class="seat-legend"><span>左侧是窗户</span><span>前排</span><span>右侧是走廊</span></div><div class="blackboard">黑 板</div><div class="seat-grid" id="seat-grid"></div><p class="seat-neighbor" id="seat-description"></p><div class="modal-actions"><button class="primary-button" id="seat-confirm">${first?'把书包放在这里':'记住这个位置'}</button></div>`});
-    const occupied=S.week>4?{}:{1:'班长',6:'林遥',13:'赵程',22:'阿哲',26:'小胖'};
+    const occupied=S.week>4?{}:window.CampusPrologueStory.seats.occupied;
     const describe=()=>{
       const row=Math.floor(selection/6)+1,col=selection%6;
       $('#seat-description',m).textContent=`第 ${row} 排，${col<2?'靠窗，风能吹到这里。':col>3?'靠走廊，能听见别班下课。':'中间的位置，前后都是新同学。'}${S.week>=21?' 周砚是你的新同桌。':selection===14?' 赵程坐在你左边。':''}`;
@@ -888,9 +970,14 @@
       const position=P.position(S,G.total(S));
       toast(S.remaining?position.day+'的课余到了。':'工作日过完了，可以去过周末。');
     }
-    if(!target.expires){advance();return;}
-    const m=showModal({kicker:'试跑表要收走了',title:'这几段时间留空吗？',body:
-      '<p>略过后，阿哲会交他能核实的几行，把剩下的空着。你这周不能再接那张表。</p><div class="modal-actions"><button class="secondary-button" id="keep-planned-time">再想想</button><button class="primary-button" id="confirm-planned-pass">略过</button></div>'});
+    const skipsLast=target.count>=S.remaining;
+    const missesFlag=skipsLast&&D.flagDue(S),missesNote=skipsLast&&S.week===2&&S.notePromise&&!S.noteKept;
+    if(!target.expires&&!missesFlag&&!missesNote){advance();return;}
+    const m=showModal({kicker:'放学前这几件事',title:'这几段时间留空吗？',body:
+      (target.expires?'<p>略过后，阿哲会交他能核实的几行，把剩下的空着。你这周不能再接那张表。</p>':'')+
+      (missesFlag?'<p>赵程还在等你画班旗。略过以后，他会找别人先画。</p>':'')+
+      (missesNote?'<p>你答应给林遥留的笔记还没整理好。</p>':'')+
+      '<div class="modal-actions"><button class="secondary-button" id="keep-planned-time">再想想</button><button class="primary-button" id="confirm-planned-pass">略过</button></div>'});
     $('#keep-planned-time',m).onclick=()=>closeModal();
     $('#confirm-planned-pass',m).onclick=()=>{closeModal();advance();};
   }
@@ -957,13 +1044,21 @@
     if(S.week>4){octoberFriend();return;}
     const w=S.week;
     let title='赵程把椅子往后挪了挪',text='',action='',entry='',response='';
-    if(w===1){text='「班旗让我们自己画。我画人不行，你能不能来帮忙？」\n他把一张皱巴巴的草稿摊在你桌上。\n「下周放学后，一起弄？」';action='坐下聊草稿，答应下周一起画';entry='你答应赵程，下周一起画班旗。';response='「那我把颜料带来。」\n他把草稿仔细叠好，像这件事已经办成了一半。';}
-    if(w===2){text=S.promise==='yes'?'「今天有空吗？我带了颜料。」\n班旗只铺了一半，赵程的手指上沾着蓝色。':'赵程正对着班旗发愁。\n「你要是有空，帮我扶一下这边？」';action='放下书包，和他把班旗画完';entry='你和赵程趴在两张拼起来的课桌上，把班旗画完了。';response='你扶着布，他描到班号，阿哲在后面看了半天。\n「你俩把六写反了。」\n赵程把布转了个方向：「现在是你站反了。」阿哲真绕过去看了一眼。';}
-    if(w===3){text=S.promiseKept?'赵程把洗干净的调色盘塞进桌肚。\n「周末打球吗？阿哲说他也来。」':'赵程正和阿哲商量周末打球。\n看见你，他还是招了招手。\n「一起吗？」';action='留下来，和他们聊到铃响';entry='你开始知道，赵程最讨厌别人叫他全名。';response='聊到最后，谁都忘了最开始在说什么。\n赵程笑起来的时候，前排也回头看了一眼。';}
+    if(w===1){text='赵程把草稿转了个方向。纸上有两个歪歪扭扭的“六”。\n「韩老师说班旗自己画。我涂底色，你帮我把这个六写端正点？下周放学，在教室。」';action='把草稿摊平，答应下周来画';entry='你答应赵程，下周放学后在教室一起画班旗。';response='「行，那我带颜料。你先别签名，我这边还画反了。」\n他拿橡皮擦了半天，桌上全是蓝屑。';}
+    if(w===2){text=S.promise==='yes'?'班旗只铺了一半，一罐蓝颜料压住布角。\n「上周说好的，我把颜料带来了。你扶左边，我把那个六补上。」':'赵程拧了两下颜料罐，布从两张桌子中间滑下去。\n「有空吗？帮我扶一下这边。」';action='放下书包，和他把班旗画完';entry='你和赵程趴在两张拼起来的课桌上，把班旗画完了。';response='你扶着布，他描到班号，阿哲在后面看了半天。\n「你俩把六写反了。」\n赵程把布转了个方向：「现在是你站反了。」阿哲真绕过去看了一眼。';}
+    if(w===3){
+      text=S.promiseKept?'赵程用指甲抠了一下桌边的蓝点。\n「那天你扶的那头没蹭脏，就我这边漏了一滴。周末打球？阿哲说他也来。」':
+        S.promise==='yes'?'赵程把干了的刷子塞回盒里。\n「上周没等到你，我就叫阿哲扶了。布角还有个手印。周末打不打球？到不了就跟我说一声。」':
+          '赵程正和阿哲说篮下那块砖松了。\n「周末打半场？有人踩那块砖，就算他出界。」';
+      action='拉把椅子过来，跟他们把球局说定';
+      entry='你在赵程桌边听他和阿哲商量周末球局。';
+      response='阿哲把纸团投进纸篓，站起来还比了个裁判手势。\n「三分。」\n「你脚踩我书包上了。重投。」';
+    }
     if(w===4){text='「我都复习不完了。」\n赵程说完，把凳子转过来。\n「但先陪我去操场走一圈吧，脑子快冒烟了。」';action='合上书，陪他出去走一圈';entry='月考前，你和赵程绕操场走了一圈。';response='你们没谈考试。他说自己初中跑一千米，最后一圈吐了。\n走回教室的时候，你终于也笑了出来。';}
-    E.dialogue({title,lines:linesFor(text,'zhaocheng'),choices:[{id:'friend-yes',text:action,note:`1 段时间 · 精力 −12${w===1?' · 下周还要来兑现约定':''}`,value:true},{id:'friend-no',text:w===1?'这次先不答应':'抱歉，先忙自己的事',note:'离开，不消耗时间或精力',value:false}]},yes=>{
+    if(w===2&&S.place!=='classroom')text='赵程在楼梯口招手。你跟着他回到教室。\n'+text;
+    E.dialogue({title,scene:w===2?'classroom':null,lines:linesFor(text,'zhaocheng').map(line=>w<=3?{...line,portrait:false}:line),choices:[{id:'friend-yes',text:action,note:`1 段时间 · 精力 −12${w===1?' · 下周还要来兑现约定':''}`,value:true},{id:'friend-no',text:w===1?'这次先不答应':'抱歉，先忙自己的事',note:'离开，不消耗时间或精力',value:false}]},yes=>{
       if(yes)spend('friend','friend',{friend:3,energy:0},entry,response,w===2?'班旗终于画完了':'坐在一块儿的时候','',null,null,
-        {week:w,apply:draft=>{if(w===1)draft.promise='yes';if(w===2)draft.promiseKept=true;}});
+        {week:w,tag:w<=2?'班旗':undefined,apply:draft=>{if(w===1)draft.promise='yes';if(w===2)draft.promiseKept=true;}});
       else {if(w===1){S.promise='no';save();}E.dialogue({title:'你还有别的打算',lines:[{who:'zhaocheng',text:w===1?'行，那我再问问别人。':'好。那我先把东西收了。'}]});}
     });
   }
@@ -1018,9 +1113,9 @@
       {who:'zhaocheng',text:S.week===7?(S.october.sportsPhoto?'摄影给你留了整段，记得在教室或操场找我确认。':'运动会按你自己的安排来。想拍照也要真留时间。'):S.week===15?'纸店和试讲都在周日，各要两段。别两边都答应。':S.week===19?'报名以后还得准备，周六见。':C.weeks[S.week-1].diary},
       {who:'narrator',text:`零用钱 ${S.weekend.wallet} 元。${S.year.loan>S.year.loanPaid?'阿哲尚有 '+(S.year.loan-S.year.loanPaid)+' 元借款未结。':'本周的具体安排可以到手记和周末日历里看。'}`})});return;}
     if(S.week>4){octoberPhone();return;}
-    const promise=S.promise==='yes'?(S.promiseKept?'赵程：班旗挂上去了！明天给你看。':S.week<=2?'赵程：颜料我带。你人来就行。':'赵程：没事，后来阿哲帮我弄完了。'):'赵程：班群文件里有月考安排。';
+    const promise=S.promise==='yes'?(S.promiseKept?'赵程：班旗挂上去了！明天给你看。':S.week<=2?'赵程：颜料我带。你人来就行。':'赵程：没事，后来阿哲帮我弄完了。'):'赵程：课表我拍了，班群里能看。';
     const girlMessage=S.week>=3&&S.taste?'林遥：你上次点的菜，明天应该也有。':'林遥：笔记看完放我桌上就好。';
-    showPhone([...D.messages(S).map(([,text])=>'赵程：'+text),promise,girlMessage,'妈妈：饭在锅里。凉了叫我。'],
+    showPhone([...D.messages(S).map(([who,text])=>(window.CampusCharacters.get(who)?.name||'班群')+'：'+text),promise,girlMessage,'妈妈：饭在锅里。凉了叫我。'],
       '把手机倒扣回去','看消息不花时间。答应的事，要到场才算。');
   }
   function readFlagSample(){
@@ -1134,7 +1229,7 @@
     $('#week-label').textContent=lap;
     const tags=['全部',...new Set(events.map(event=>event.tag))];
     if(!tags.includes(weekendFilter))weekendFilter='全部';
-    const timingNote=c.day===0?P.feedback(S,'weekend'):'';
+    const timingNote=P.feedback(S,'weekend');
     const panel=$('#weekend-screen');
     panel.dataset.weekendView=weekendView;
     panel.dataset.weekendScene=scene;
@@ -1165,7 +1260,8 @@
         <button id="weekend-messages" class="weekend-object weekend-phone-spot" type="button"><i aria-hidden="true"></i>
           <span>${outside?'摸出手机':'拿起手机'}${lead?'<small>有同学发来消息</small>':''}</span></button>`;
     }
-    panel.innerHTML=content+`<footer class="weekend-footer"><div><button id="weekend-catalog" aria-expanded="${catalogOpen}">活动目录</button><button id="weekend-pocket">口袋</button><button id="weekend-overview">周末日历</button>${S.weekend.unlocks.includes('firstPay')?'<button id="weekend-wallet">零钱小账</button>':''}</div><button class="primary-button" id="weekend-end-day">${c.day?'收好周日，写手记':'收好周六，等明天'} <span aria-hidden="true">→</span></button></footer>`;
+    const expiringCommon=S.week<=4&&invites.some(event=>event.day===c.day&&!W.availability(S,event));
+    panel.innerHTML=content+`<footer class="weekend-footer"><div><button id="weekend-catalog" aria-expanded="${catalogOpen}">活动目录</button><button id="weekend-pocket">口袋</button><button id="weekend-overview">周末日历</button>${S.weekend.unlocks.includes('firstPay')?'<button id="weekend-wallet">零钱小账</button>':''}</div><div class="weekend-close-controls">${expiringCommon?'<p class="weekend-closing-note" id="weekend-closing-note">收起今天，今天的邀约也会结束</p>':''}<button class="primary-button" id="weekend-end-day" ${expiringCommon?'aria-describedby="weekend-closing-note"':''}>${c.day?'收好周日，写手记':'收好周六，等明天'} <span aria-hidden="true">→</span></button></div></footer>`;
     const show=(view,focus)=>{weekendView=view;renderWeekend();$(focus,panel)?.focus({preventScroll:true});};
     $('#weekend-messages',panel)?.addEventListener('click',()=>show('messages','#weekend-back'));
     $('#weekend-back',panel)?.addEventListener('click',()=>show('scene',invitationOpen?'#weekend-messages':'#weekend-catalog'));
@@ -1184,7 +1280,7 @@
     }
     for(const id of ['#weekend-echo','#weekend-echo-inbox'])$(id,panel)?.addEventListener('click',timingEcho);
     $$('[data-weekend-act]',panel).forEach(button=>button.onclick=()=>weekendActivity(button.dataset.weekendAct));
-    $('#weekend-end-day',panel).onclick=finishWeekendDay;
+    $('#weekend-end-day',panel).onclick=event=>{if(event.detail<=1)finishWeekendDay();};
     $('#weekend-pocket',panel).onclick=weekendPocket;
     $('#weekend-overview',panel).onclick=weekendOverview;
     if($('#weekend-wallet',panel))$('#weekend-wallet',panel).onclick=weekendWallet;
@@ -1216,8 +1312,15 @@
   function finishWeekendDay(){
     if(screens.length||E.busy||!W.active(S))return;
     const c=S.weekend.current,day=c.day?'周日':'周六',events=W.catalog(S),names=c.days[c.day].map(id=>events.find(e=>e.id===id)?.title||id);
-    const m=showModal({kicker:day+' · 暮色慢慢落下',title:names.length?'今天就先做到这里？':'今天留给自己，也可以',body:`<p class="modal-lead">${names.length?esc(names.join('，'))+'。':'今天没有约人出门。'}</p><p class="modal-note">${c.remaining?`剩下 ${c.remaining} 段留白，恢复 ${c.remaining*3} 精力。`: '今天两段时间已经用完。'}${c.day?'接下来写周记。翻到下周一时，正常睡眠再恢复最多 6 精力。':'一晚正常睡眠还会恢复最多 6 精力。周日会有另一批安排，周六的事不再重来。'}</p><div class="modal-actions"><button class="secondary-button" id="weekend-stay">再看看今天</button><button class="primary-button" id="weekend-day-confirm">${c.day?'收好周日，写下这一周':'收好周六，迎接周日'}</button></div>`});
-    $('#weekend-stay',m).onclick=()=>closeModal();$('#weekend-day-confirm',m).onclick=()=>{if(!W.finishDay(S))return;closeModal(true);weekendFilter='全部';weekendView='scene';save();render();if(S.weekend.current.finished)diary();else $('#weekend-messages')?.focus({preventScroll:true});};
+    const lastChance=events.filter(event=>event.tag==='本周故事'&&event.day===c.day&&!W.availability(S,event));
+    if(S.week<=4&&!lastChance.length){closeWeekendDay();return;}
+    const m=showModal({kicker:day+' · 暮色慢慢落下',title:names.length?'今天就先做到这里？':'今天留给自己，也可以',body:`<p class="modal-lead">${names.length?esc(names.join('，'))+'。':'今天没有约人出门。'}</p>${lastChance.length?`<p>今天结束后，这些邀约会失效：${lastChance.map(event=>esc(event.title.replace(/^周日 [AB]：/,''))).join('、')}。</p>`:''}<p class="modal-note">${c.remaining?`剩下 ${c.remaining} 段留白，恢复 ${c.remaining*3} 精力。`: '今天两段时间已经用完。'}${c.day?'接下来写周记。翻到下周一时，正常睡眠再恢复最多 6 精力。':'一晚正常睡眠还会恢复最多 6 精力。周日会有另一批安排，周六的事不再重来。'}</p><div class="modal-actions"><button class="secondary-button" id="weekend-stay">再看看今天</button><button class="primary-button" id="weekend-day-confirm">${c.day?'收好周日，写下这一周':'收好周六，迎接周日'}</button></div>`});
+    $('#weekend-stay',m).onclick=()=>closeModal();$('#weekend-day-confirm',m).onclick=closeWeekendDay;
+  }
+  function closeWeekendDay(){
+    if(!W.finishDay(S))return;
+    closeModal(true);weekendFilter='全部';weekendView='scene';save();render();
+    if(S.weekend.current.finished)diary();else $('#weekend-messages')?.focus({preventScroll:true});
   }
   function weekendOverview(){
     const c=S.weekend.current,events=W.catalog(S);
@@ -1241,8 +1344,13 @@
   function weekIntro(){
     const letter=window.CampusReader.at(S.week);if(letter.week===S.week&&!readerState().seen.includes(letter.id)){readerLetter(letter.id,weekIntro);return;}
     const w=C.weeks[S.week-1],echo=P.feedback(S,'secondYear');
-    const m=showModal({kicker:w.date,title:w.name,closable:false,body:`<p class="modal-lead">${esc(w.intro)}</p>${echo?'<p class="modal-note">'+esc(echo)+'</p>':''}<div class="receipt">${esc(G.calendar(S).title)} · 本周 ${G.total(S)} 段自由安排。${G.ensure(S).reports.at(-1)?.week===S.week-1?'刚发下的成绩单：班级第 '+G.ensure(S).reports.at(-1).rank+' 名。可在成长手册查看全班六科成绩。':''}</div><div class="modal-actions"><button class="primary-button" id="week-start">翻开这一周</button></div>`});
+    const previousPlan=S.week>=2&&S.week<=4?S.weekday?.planTemplate:null;
+    const m=showModal({kicker:w.date,title:w.name,closable:false,body:`<p class="modal-lead">${esc(w.intro)}</p>${echo?'<p class="modal-note">'+esc(echo)+'</p>':''}<div class="receipt">${esc(G.calendar(S).title)} · 本周 ${G.total(S)} 段自由安排。${G.ensure(S).reports.at(-1)?.week===S.week-1?'刚发下的成绩单：班级第 '+G.ensure(S).reports.at(-1).rank+' 名。可在成长手册查看全班六科成绩。':''}</div><div class="modal-actions"><button class="${previousPlan?'secondary':'primary'}-button" id="week-start">${previousPlan?'自定义这周安排':'翻开这一周'}</button>${previousPlan?'<button class="primary-button" id="week-intro-reuse">沿用上周安排</button>':''}</div>`});
     $('#week-start',m).onclick=()=>{closeModal(true);openPlan(true);};
+    if(previousPlan)$('#week-intro-reuse',m).onclick=()=>{
+      recordPlan(P.slots(S,G.total(S)).map((_,i)=>previousPlan[i]??planDefaults[i%planDefaults.length]));
+      closeModal(true);save();render();
+    };
   }
   function enterWeek(week,place='classroom'){
     S.week=week;S.place=place;S.plan=null;S.done=[];S.ended=false;
@@ -1250,8 +1358,25 @@
     G.enter(S);
     S.year=Y1.normalize(S.year,S);
   }
+  function examNoteAvailable(){
+    return S.week===4&&!S.ended&&!W.active(S)&&!S.weekend.current.finished&&
+      !S.year.flags.examNote&&!G.ensure(S).schoolDone.includes('examPrep');
+  }
+  function openExamNote(){
+    if(E.busy||screens.length||!examNoteAvailable())return;
+    ExamPilot.note(S,update=>{
+      if(!saveExamScene(update))return false;
+      render();return true;
+    });
+  }
   function examMoment(){
-    const g=G.ensure(S);const m=showModal({title:'试卷发下来之前',kicker:'阶段考试 · 考前十分钟',closable:false,body:'<p>教室比平时安静。有人还在翻书，有人已经把笔排好。你想怎样用最后这十分钟？</p><div class="school-answers"><button data-exam="calm">收好书，呼吸放缓 · 压力 −8</button><button data-exam="review">只看最不熟的一处 · 当前科目掌握 +2，压力 +3</button><button data-exam="plan">先规划答题顺序 · 压力 −3，理解力 +0.3</button></div><p class="modal-note">属于考试本身，不占课余时间。只结算一次，最终分数仍由整个阶段的积累决定。</p>'});
+    const clue=examNoteAvailable()?'<p>赵程递来的折纸还在课桌上。铃还没响。</p><button class="secondary-button" id="exam-look-first">先看看那张折纸</button>':'';
+    const m=showModal({title:'试卷发下来之前',kicker:'阶段考试 · 考前十分钟',closable:false,body:'<p>教室比平时安静。有人还在翻书，有人已经把笔排好。你想怎样用最后这十分钟？</p><div class="school-answers"><button data-exam="calm">收好书，呼吸放缓 · 压力 −8</button><button data-exam="review">只看最不熟的一处 · 当前科目掌握 +2，压力 +3</button><button data-exam="plan">先规划答题顺序 · 压力 −3，理解力 +0.3</button></div><p class="modal-note">属于考试本身，不占课余时间。只结算一次，最终分数仍由整个阶段的积累决定。</p>'+clue});
+    if(clue)$('#exam-look-first',m).onclick=()=>{
+      closeModal(true);
+      if(S.place!=='classroom')move('classroom');
+      openExamNote();
+    };
     $$('[data-exam]',m).forEach(b=>b.onclick=()=>{const v=b.dataset.exam;if(!G.schoolCommit(S,'examPrep',v==='calm'?{stress:-8}:v==='review'?{mastery:2,stress:3}:{stress:-3,aptitude:.3}))return;memory('考前十分钟，你选择了'+({calm:'让呼吸慢下来。',review:'只复习一处不熟的知识点。',plan:'规划答题顺序。'})[v],'考试');save();closeModal(true);finishWeek();});
   }
   function finishWeek(){
@@ -1262,16 +1387,25 @@
     activeSpeaker=null;if(S.remaining>0){
       const deadline=P.timing(S);
       const misses=deadline&&['open','upcoming'].includes(deadline.status);
-      const m=showModal({kicker:'还没到周末',title:`还有 ${S.remaining} 段时间，留空吗？`,body:`<p class="modal-lead">你可以去别的地方看看，也可以把剩下的课余留空。</p>${misses?'<p>试跑表会到期，阿哲会自行交表。</p>':''}<div class="modal-actions"><button class="secondary-button" id="keep-week">回去看看</button><button class="primary-button" id="skip-time">留空，开始过周末</button></div>`});
+      const m=showModal({kicker:'还没到周末',title:`还有 ${S.remaining} 段时间，留空吗？`,body:`<p class="modal-lead">你可以去别的地方看看，也可以把剩下的课余留空。</p>${misses?'<p>试跑表会到期，阿哲会自行交表。</p>':''}${D.flagDue(S)?'<p>赵程还在等你画班旗。现在过周末，他会找别人先画。</p>':''}${S.week===2&&S.notePromise&&!S.noteKept?'<p>你答应给林遥留的笔记还没整理好。</p>':''}<div class="modal-actions"><button class="secondary-button" id="keep-week">回去看看</button><button class="primary-button" id="skip-time">留空，开始过周末</button></div>`});
       $('#keep-week',m).onclick=()=>closeModal();$('#skip-time',m).onclick=()=>{closeModal();skipWeekdays(S.remaining);beginWeekend();};
     }else beginWeekend();
   }
   function diary(){
     const entries=S.memories.filter(x=>x.week===S.week),w=C.weeks[S.week-1];
-    const recent=entries.slice(-4).map(x=>x.text),timingEntry=P.feedback(S,'diary');
-    if(timingEntry&&!recent.includes(timingEntry))recent.unshift(timingEntry);
-    const text=recent.length?recent.join('\n'):'这周没安排什么特别的事。日子也照样过去了。';
-    const m=showModal({kicker:`${w.date}这一周 · 周日晚上`,title:'这一页，先写到这里',closable:false,body:`<p class="handwritten">${esc(text)}</p><div class="receipt">${esc(w.diary)}</div><p class="recovery-note">收好手记，经过一晚正常睡眠，到下周一再恢复最多 6 精力。不需要额外选择休息。</p><div class="modal-actions"><button class="primary-button" id="next-week">${S.week===4?'收起手记，去考试':S.week===20?'收好高一的最后一页':'翻到下一周'}</button></div>`});
+    const timingEntry=P.feedback(S,'diary');
+    let recent;
+    if(S.week<=3){
+      const ordinary=entries.filter(entry=>entry.text!==W.blankEntry&&!['班旗','试跑表'].includes(entry.tag)).slice(-3).map(entry=>entry.text);
+      const flag=entries.filter(entry=>entry.tag==='班旗'&&entry.text.includes('班旗')).at(-1)?.text;
+      const missedFlag=S.week===2&&S.promise==='yes'&&!S.promiseKept?'你没去教室画班旗。赵程后来找阿哲把布扶住了。':'';
+      recent=[...new Set([flag||missedFlag,timingEntry,...ordinary].filter(Boolean))];
+    }else{
+      recent=entries.slice(-4).map(entry=>entry.text);
+      if(timingEntry&&!recent.includes(timingEntry))recent.unshift(timingEntry);
+    }
+    const text=recent.length?recent.join('\n'):'这周没有另外安排事情。';
+    const m=showModal({kicker:`${w.date}这一周 · 周日晚上`,title:'这一页，先写到这里',closable:false,body:`<p class="handwritten">${esc(text)}</p>${S.week>3?`<div class="receipt">${esc(w.diary)}</div>`:''}<p class="recovery-note">收好手记，经过一晚正常睡眠，到下周一再恢复最多 6 精力。不需要额外选择休息。</p><div class="modal-actions"><button class="primary-button" id="next-week">${S.week===4?'收起手记，去考试':S.week===20?'收好高一的最后一页':'翻到下一周'}</button></div>`});
     $('#next-week',m).onclick=()=>{
       const previousWeek=S.week,oldSeat=S.seat,notes=Y1.settle(S);G.settle(S);notes.forEach(x=>memory(x,'学年回响'));
       if(S.week===4&&!S.october.exam){
@@ -1296,7 +1430,7 @@
           ]:[
             {who:'narrator',text:'你走到赵程桌边，才看见阿哲正坐在那儿。'},
             {who:'you',mood:'neutral',text:'班旗画完了？'},
-            {who:'zhaocheng',mood:'sad',motion:false,text:'嗯，昨天弄完的。阿哲帮忙，一会儿就好了。'},
+            {who:'zhaocheng',mood:'sad',motion:false,text:'嗯，周五画完的。阿哲帮我扶了会儿布。'},
             {who:'narrator',text:'他把画笔收进盒子，没有问你为什么没来。'}
           ]};
         }
@@ -1308,22 +1442,40 @@
     };
   }
 
-  function enterOctober(){
+  function enterOctober(fromScene=false){
     if(S.week!==4||!S.ended||!S.october.exam)return;
+    const previous=S;
+    S=structuredClone(S);
     B.sleep(S,'sun-mon',1);
     const exam=S.october.exam;
     S.october.introPending=true;S.seat=exam.newSeat;
+    if(fromScene)S.year.flags.examSceneComplete=true;
     enterWeek(5);
     memory(`第一次月考第 ${exam.rank} 名。原座位第 ${Math.floor(exam.oldSeat/6)+1} 排第 ${exam.oldSeat%6+1} 列，新座位第 ${Math.floor(exam.newSeat/6)+1} 排第 ${exam.newSeat%6+1} 列。`,'新座位');
-    clearModals();save();render();octoberArrival();
+    if(!save()){
+      S=previous;
+      if(!screens.length)showEnding();
+      toast(saveNotice);return;
+    }
+    clearModals();render();octoberArrival();
   }
   function octoberArrival(){
-    const lines=[
-      {who:'narrator',text:'门口贴着新座位表。你把书往怀里拢了拢，等前面的人让开。'},
-      ...O.arrival(S).map((line,index)=>index===0?{...line,scene:'classroom'}:line)
-    ];
-    E.dialogue({title:'月考之后 · 重新找座位',scene:'prologue-hall',cinematic:true,lines},
+    const placed=S.year.flags.examSceneComplete===true,echo=ExamPilot.arrivalEcho(S);
+    const original=O.arrival(S);
+    const lines=placed
+      ?[{who:'narrator',text:'你从书包侧袋抽出笔。林遥正沿着过道发新课表。'},...original.slice(3)]
+      :[{who:'narrator',text:'门口贴着新座位表。你把书往怀里拢了拢，等前面的人让开。'},
+        ...original.map((line,index)=>index===0?{...line,scene:'classroom'}:line)];
+    if(echo)lines.splice(1,0,echo);
+    E.dialogue({title:placed?'十月 · 新课表':'月考之后 · 重新找座位',scene:placed?'classroom':'prologue-hall',cinematic:true,lines},
       ()=>{S.october.introPending=false;save();weekIntro();});
+  }
+  function openExamAftermath(){
+    if(E.busy||S.week!==4||!S.ended||!S.october.exam)return;
+    clearModals();
+    ExamPilot.aftermath({getState:()=>S,save:saveExamScene,enter:()=>enterOctober(true),leave:()=>{
+      showEnding();if(saveNotice)toast(saveNotice);
+    }});
   }
   function octoberScene(id,flags,entry,lines,cg=null){
     return spend(id,'friend',id==='girl'&&!Life.female(S)?{warm:3,energy:0}:{friend:3,energy:0},entry,'','',
@@ -1451,7 +1603,7 @@
       S.holiday.completedWinter=true;enterWeek(11,'home');save();render();
       E.dialogue({title:'返校前 · 从衣架上取下校服',scene:'home',cinematic:true,lines:[
         {who:'narrator',text:'校服口袋里还装着放假前没用完的纸巾。你把它掏出来，听见外面有人发动车。'},
-        {who:'narrator',scene:'prologue-street',text:'走到站牌时，班群里还有人在问哪班车能赶上报到。你看着玻璃上的车次，才想起来假前天天坐的是同一班。'}
+        {who:'narrator',scene:'prologue-street',text:'走到路口时，班群里还有人在问哪班车能赶上报到。你从常走的那条街拐出去，发现早点摊换了招牌。'}
       ]},weekIntro);
     }});
   }
@@ -1478,9 +1630,16 @@
     else if(S.study>=10){title='你的名字，往前挪了几格';line='卷子发下来，你先看了一眼自己订正过的那道题。这回，你没有写错。';}
     else if(S.family>=6){title='回家以后，也有人等着听';line='妈妈已经能叫出赵程的名字。吃饭的时候，她问你：后来那张班旗呢？';}
     else if(!Life.female(S)&&S.warm>=7){title='她记得你坐在哪里';line='教室重新排了座位。林遥还笔记的时候，绕了半间教室，还是走到了你桌边。';}
+    const openScene=exam?'<button class="primary-button" id="exam-play">'+
+      (S.year.flags.examStage?'回到换座现场':'领试卷，去新座位')+' →</button>':'';
     const cost=S.study<5?'这一个月，你给学习留的时间不多。卷子上还有几处不会。':S.friend<3?'你把不少时间留给了题目。赵程说的几个笑话，你后来才听别人讲。':S.family<3?'你在学校里认识了更多人。回家之后，却没怎么坐下来讲给妈妈听。':'你给几件在意的事留了时间，也还是有没做完的题。';
-    const m=showModal({kicker:'第一章试玩 · 九月的最后一天',title,wide:true,closable:false,body:`<div class="photo-strip"><div class="polaroid"><img src="assets/classroom.jpg" alt="九月的教室"><p>${S.promiseKept?'一起留下的放学后':'你坐过的教室'}</p></div><div class="polaroid"><img src="assets/canteen.jpg" alt="食堂里的餐盘"><p>${S.taste?`记得你${esc(S.taste)}`:'午间的食堂'}</p></div><div class="polaroid"><img src="assets/home.jpg" alt="家里的灯"><p>${S.family>0?'门外那碗热饭':'台灯亮着的晚上'}</p></div></div><p class="modal-lead">${esc(line)}</p><div class="stat-line"><span>第一次月考 · 班级排名</span><strong class="exam-number">${r}<small>/ 44</small></strong></div><p class="modal-note">原来坐在第 ${oldRow} 排，月考后按成绩安排在第 ${row} 排。${S.energy<35?'这次精力不足，也影响了发挥。':'卷子上，有你这一个月留下的痕迹。'}</p><div class="receipt">${esc(cost)}</div><p class="handwritten">窗外的树还绿着。\n十月快到了。</p><p class="modal-note">九月先写到这里。现在可以接着进入十月，原来的约定、口味和月考结果都会保留。</p><div class="modal-actions"><button class="secondary-button" id="end-journal">翻看这一个月的手记</button><button class="secondary-button" id="end-seat">看看新座位</button><button class="secondary-button" id="end-export">导出进度</button><button class="secondary-button" id="end-title">回到标题</button><button class="primary-button" id="end-october">接着过十月 →</button></div>`});
-    addReportButton(m);$('.modal',m).classList.add('ending');$('#end-october',m).onclick=enterOctober;$('#end-seat',m).onclick=seatAfterExam;$('#end-journal',m).onclick=journal;$('#end-export',m).onclick=exportSave;$('#end-title',m).onclick=returnTitle;
+    const m=showModal({kicker:'第一章试玩 · 九月的最后一天',title,wide:true,closable:false,body:`${exam?`<div class="exam-launch">${openScene}</div>`:''}<div class="photo-strip"><div class="polaroid"><img src="assets/classroom.jpg" alt="九月的教室"><p>${S.promiseKept?'一起留下的放学后':'你坐过的教室'}</p></div><div class="polaroid"><img src="assets/canteen.jpg" alt="食堂里的餐盘"><p>${S.taste?`记得你${esc(S.taste)}`:'午间的食堂'}</p></div><div class="polaroid"><img src="assets/home.jpg" alt="家里的灯"><p>${S.family>0?'门外那碗热饭':'台灯亮着的晚上'}</p></div></div><p class="modal-lead">${esc(line)}</p>${!exam||S.year.flags.examStage?'<div class="stat-line"><span>第一次月考 · 班级排名</span><strong class="exam-number">'+r+'<small>/ 44</small></strong></div><p class="modal-note">原来坐在第 '+oldRow+' 排，月考后按成绩安排在第 '+row+' 排。</p>':'<p class="modal-note">试卷还没翻开。新座位表刚贴到门边。</p>'}<div class="receipt">${esc(cost)}</div><p class="handwritten">窗外的树还绿着。\n十月快到了。</p><p class="modal-note">九月先写到这里。现在可以接着进入十月，原来的约定、口味和月考结果都会保留。</p><div class="modal-actions"><button class="secondary-button" id="end-journal">翻看这一个月的手记</button><button class="secondary-button" id="end-seat">看看新座位</button><button class="secondary-button" id="end-export">导出进度</button><button class="secondary-button" id="end-title">回到标题</button><button class="${exam?'secondary':'primary'}-button" id="end-october">${exam?'直接到十月':'接着过十月 →'}</button></div>`});
+    addReportButton(m);$('.modal',m).classList.add('ending');$('#end-october',m).onclick=()=>enterOctober();
+    if(exam){
+      const play=$('#exam-play',m);play.onclick=openExamAftermath;
+      queueMicrotask(()=>play.focus({preventScroll:true}));
+    }
+    $('#end-seat',m).onclick=seatAfterExam;$('#end-journal',m).onclick=journal;$('#end-export',m).onclick=exportSave;$('#end-title',m).onclick=returnTitle;
   }
   function seatAfterExam(){
     const exam=S.october.exam;
@@ -1625,19 +1784,27 @@
   function toggleSound(){window.CampusMusic.toggle();toast(window.CampusMusic.enabled?'背景音乐已轻轻打开。':'背景音乐已关闭。');}
 
   $('#new-game').onclick=()=>{
-    const pending=morningDraft();
+    refreshTitleSave();
+    const base=checkpointStore.snapshot(),pending=Morning.read(base);
     const canSkip=Boolean(morningRecording());
-    if(pending&&!canSkip){startMorning(pending);return;}
-    if(!saved&&!canSkip){startMorning();return;}
+    if(pending&&!canSkip){startMorning(pending,base);return;}
+    if(!saved&&!canSkip){startMorning(undefined,base);return;}
     const m=showModal({kicker:'重新报到',title:'从九月的第一天重来？',body:`<p class="modal-lead">${saved?'新进度保存时会留下上一局备份。':''}${pending?'重新开始会替换尚未完成的序章。':''}</p><div class="modal-actions"><button class="secondary-button" id="cancel-new">再想想</button>${canSkip?'<button class="secondary-button" id="skip-morning">跳过序章，创建主角</button>':''}<button class="primary-button" id="confirm-new">从清晨开始</button></div>`});
     $('#cancel-new',m).onclick=()=>closeModal();
-    if(canSkip)$('#skip-morning',m).onclick=skipMorning;
-    $('#confirm-new',m).onclick=()=>startMorning();
+    if(canSkip)$('#skip-morning',m).onclick=()=>skipMorning(base);
+    $('#confirm-new',m).onclick=()=>startMorning(undefined,base);
   };
   $('#prelude-preview').onclick=()=>prelude();
   $('#title-settings').onclick=titleSettings;
   $('#title-credits').onclick=titleCredits;
-  updateTitle();$('#continue-game').onclick=continueGame;$('#more-play').onclick=morePlay;$('#title-help').onclick=help;
+  updateTitle();
+  $('#game').dataset.ready='true';
+  window.addEventListener('storage',event=>{
+    if(event.key!==null&&event.key!==KEY&&event.key!==checkpointStore.key)return;
+    if($('#title-screen').hidden||$('#title-screen').inert||screens.length)return;
+    refreshTitleSave();updateTitle();
+  });
+  $('#continue-game').onclick=continueGame;$('#more-play').onclick=morePlay;$('#title-help').onclick=help;
   $$('[data-place]').forEach(b=>b.onclick=()=>move(b.dataset.place));
   $('#profile-button').onclick=identityCard;
   const actionsToggle=$('#actions-toggle'),actionPanel=$('#action-panel');

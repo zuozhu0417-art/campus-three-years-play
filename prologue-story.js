@@ -20,16 +20,28 @@ window.CampusPrologueStory=(()=>{
     curious:{text:'「是啊，你也是刚到吗？」',reply:'刚到。差点跟着七班的人进去了，我叫赵程。',friend:1},
     quiet:{text:'「嗯。」你点了一下头。',reply:'我叫赵程。你先放东西，我往里让让。',friend:0}
   };
+  const occupied={1:'班长',6:'林遥',13:'赵程',22:'阿哲',26:'小胖'};
+  const emptySeat=id=>Number.isInteger(id)&&id>=0&&id<44&&!Object.hasOwn(occupied,id);
+  function seatInfo(id){
+    const row=Math.floor(id/6)+1,column=id%6+1;
+    const neighboring=[column>1?id-1:null,column<6?id+1:null];
+    const neighbor=neighboring.find(seat=>Object.hasOwn(occupied,seat));
+    return {row,column,neighbor:occupied[neighbor],
+      side:column<=2?'靠窗':column>=5?'靠走廊':'中间',
+      neighborSide:neighbor<id?'左边':'右边'};
+  }
+  const seats={occupied,valid:emptySeat,info:seatInfo,default:14};
   const scenes={
     wake:{image:'bed',time:'06:30',place:'家里',thought:'……已经六点半了？',items:['alarm','window'],next:'desk',action:'坐起来',hint:'床头还在响。'},
     desk:{image:'desk',time:'06:38',place:'书桌前',speaker:'妈妈',thought:'通知书、笔、本子。都带上啊。粥在桌上，趁热喝两口。',items:['notice','notebook','pens','photo','bag'],next:'mirror',action:'背上书包',hint:'通知书、本子和文具还在桌上。'},
     mirror:{image:'mirror',time:'06:46',place:'穿衣镜前',thought:'领口翻进去了。你又理了一遍，把名字写在本子的第一页。',next:'street',kind:'identity'},
     street:{image:'street',time:'07:02',place:'去学校的路上',thought:'早点摊已经收了两笼包子。你跟着前面那件白校服过了马路。',next:'gate',action:'往校门走',sound:'steps'},
     gate:{image:'gate',time:'07:14',place:'校门口',speaker:'妈妈',thought:'饭卡在书包外袋。我就送到这儿。找不到六班，先看看门口那块图。',items:['map'],next:'hall',action:'去教学楼',hint:'校门边贴着导览图。'},
-    hall:{image:'hall',time:'07:19',place:'教学楼二层',thought:'二楼走廊的窗都开着。六班门口有人抱着书，正侧身让路。',items:['roster'],next:'greet',action:'走进六班',sound:'steps'},
-    greet:{image:'hall',time:'07:21',place:'高一（六）班门口',kind:'greeting',next:'arrival'},
+    hall:{image:'hall',time:'07:19',place:'教学楼二层',thought:'二楼走廊的窗都开着。六班门口有人抱着书，正侧身让路。',items:['roster'],next:'seating',action:'走进六班',sound:'steps'},
+    seating:{image:'class',time:'07:21',place:'高一（六）班',kind:'seating',next:'greet',thought:'讲台上放着一张临时座位表。空着的格子都可以坐。'},
+    greet:{image:'class',time:'07:22',place:'高一（六）班',kind:'greeting',next:'arrival'},
     arrival:{image:'hall',time:'07:23',place:'高一（六）班',kind:'arrival',next:'classroom'},
-    classroom:{image:'class',time:'07:29',place:'靠过道的课桌',thought:'你把书包搁在脚边。椅子腿擦了一下地板，前面的人回头看了一眼。',items:['seat','board'],next:'lesson',action:'翻开空本子'},
+    classroom:{image:'class',time:'07:29',place:'你的课桌',thought:'书包挨着椅子腿。领来的课本还没写名字，你先抽出了最上面那一本。',items:['seat','board'],next:'lesson',action:'翻开空本子'},
     lesson:{image:'class-teacher',time:'07:30',place:'高一（六）班',kind:'lesson',next:'chapter',sound:'bell'},
     chapter:{image:'class-teacher',place:'开学那天',kind:'chapter'}
   };
@@ -39,5 +51,5 @@ window.CampusPrologueStory=(()=>{
     {who:'teacher',portrait:false,text:'这周有你们自己能安排的时间。想订正功课也好，想找人说说话也好，先在本子上留个位置。'},
     {who:'narrator',text:'你把领书和值日记在同一页。窗边有人把笔帽按了两次，第三次才合上。'}
   ];
-  return {objects,packing,greetings,scenes,lesson};
+  return {objects,packing,greetings,scenes,lesson,seats};
 })();

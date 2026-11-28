@@ -2,6 +2,7 @@
 window.CampusYearTwo = (() => {
   'use strict';
   const C=window.CAMPUS_CONTENT,Y=window.CampusYearOne;
+  if(!C||!Y)return;
   const row=(who,text,mood)=>[who,text,mood],N=t=>row('narrator',t),U=t=>row('you',t),Q=t=>row('zhouyan',t),M=t=>row('mother',t),D=t=>row('father',t),Z=t=>row('zhaocheng',t),L=t=>row('linyao',t);
   const choice=(key,text,after,flags={},effects={})=>({key,text,after,flags,effects});
   const event=(id,title,lines,choices,extra={})=>({id,title,lines,choices,cost:12,category:'friend',...extra});

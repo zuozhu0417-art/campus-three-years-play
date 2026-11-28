@@ -1,3 +1,13 @@
+#startup-error { max-width: 24rem; color: #fff0dd; }
+#startup-error button { min-height: 44px; border-bottom: 1px solid #e6c7a6; }
+#game .scene-marker[data-commitment] span { color: #ffe1b1; border-bottom: 1px solid #d0a778; }
+.weekend-closing-note { font-size: 11px; color: #efddc7; margin: 0; text-align: end; }
+.weekend-close-controls { display: flex; flex-direction: column; align-items: end; }
+#game .weekend-screen .weekend-footer > .weekend-close-controls { gap: 0; }
+.dialogue-choice-rules { color: #e6d6c2; font-size: 12px; line-height: 1.5; }
+.dialogue-choice-rules summary { cursor: pointer; min-height: 36px; align-content: center; }
+.dialogue-choice-rules ul { margin: 0 0 7px; padding-inline-start: 1.5em; }
+
 /* Shared reading surfaces for free time, invitations and choices. */
 #game #play-screen .player-rail .profile-chip {
   background: linear-gradient(90deg,#201b18e6, #201b1838);
@@ -187,6 +197,8 @@
   .novel.has-choices .novel-character { left: 8%; right: auto; }
 }
 @media (orientation:landscape) and (max-height:500px) {
+  #game .weekend-screen .weekend-footer > .weekend-close-controls { flex-direction: row; align-items: center; gap: 9px; }
+  .weekend-closing-note { font-size: 10px; }
   #game .novel.has-choices .dialogue-dock { max-height: calc(100% - max(53px,env(safe-area-inset-top) + 49px) - var(--dock-bottom)); }
   .novel.has-choices .novel-choice { min-height: 44px; padding-block: 5px; font-size: 14px; line-height: 1.35; }
   .novel .novel-choice small { font-size: 11px; line-height: 1.4; }

@@ -54,6 +54,7 @@ window.CampusDialogueView=(()=>{
         <section id="dialogue-choices" class="dialogue-choices" aria-labelledby="dialogue-reply-label" hidden>
           <h2 id="dialogue-reply-label">你的回应</h2>
           <div class="dialogue-choice-list"></div>
+          <details class="dialogue-choice-rules" id="dialogue-choice-rules" hidden><summary>时间、精力与条件</summary><ul></ul></details>
         </section>
       </div>
       <p id="dialogue-announcement" class="screen-reader" role="status" aria-atomic="true"></p>

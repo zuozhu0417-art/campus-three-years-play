@@ -102,4 +102,4 @@ window.CampusCanteen = (() => {
   }
   return {cg,extend,isCanteen,classroomId,scene,decorate,visitorAvailable};
 })();
-window.CampusCanteen.extend(window.CAMPUS_CONTENT);
+if(window.CAMPUS_CONTENT)window.CampusCanteen.extend(window.CAMPUS_CONTENT);
